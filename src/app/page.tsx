@@ -10,6 +10,94 @@ import { WELCOME, type Reply, type ReplyOption } from "@/lib/messages";
 
 const SITE_URL = "https://spray-se-pehle.vercel.app";
 
+/**
+ * Phones open their camera straight from <input capture>. Computers ignore
+ * `capture` and show a file picker, so there we open the webcam ourselves.
+ */
+function usesWebcamWindow(): boolean {
+  if (typeof window === "undefined") return false;
+  const touch = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  return !touch && Boolean(navigator.mediaDevices?.getUserMedia);
+}
+
+function CameraWindow(props: {
+  title: { ur: string; en: string };
+  onFile: (file: File) => void;
+  onClose: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [state, setState] = useState<"starting" | "live" | "none">("starting");
+
+  useEffect(() => {
+    let cancelled = false;
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false })
+      .then((stream) => {
+        if (cancelled) return stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+        setState("live");
+      })
+      .catch(() => !cancelled && setState("none"));
+    return () => {
+      cancelled = true;
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  function capture() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")!.drawImage(video, 0, 0);
+    canvas.toBlob((blob) => blob && props.onFile(new File([blob], "camera.jpg", { type: "image/jpeg" })), "image/jpeg", 0.9);
+  }
+
+  return (
+    <div className="sheet-backdrop" onClick={props.onClose}>
+      <div className="sheet camera-sheet" role="dialog" aria-label={props.title.en} onClick={(e) => e.stopPropagation()}>
+        <h2>
+          <span className="urdu-inline">{props.title.ur}</span> · {props.title.en}
+        </h2>
+        {state !== "none" ? (
+          <video ref={videoRef} className="camera-video" autoPlay playsInline muted />
+        ) : (
+          <p className="camera-none">
+            <span className="urdu-inline">کیمرہ نہیں ملا۔</span> No camera found or permission was blocked. Choose a photo file
+            instead.
+          </p>
+        )}
+        <div className="camera-actions">
+          {state === "live" && (
+            <button className="camera-capture" onClick={capture}>
+              📸 <span className="urdu-inline">تصویر لیں</span> · Capture
+            </button>
+          )}
+          <label className="camera-file">
+            <input
+              className="visually-hidden"
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) props.onFile(f);
+                e.target.value = "";
+              }}
+            />
+            📁 Choose a file instead
+          </label>
+          <button className="camera-cancel" onClick={props.onClose}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Kind = "question" | "verdict" | "weather" | "bottle" | "info" | "error";
 
 interface Message {
@@ -138,6 +226,8 @@ export default function SpraySePehle() {
   const [busy, setBusy] = useState(false);
   const [english, setEnglish] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
+  /** Which camera button opened the webcam window (computers only). */
+  const [camera, setCamera] = useState<null | { target: "leaf" } | { target: "bottle"; m: Message }>(null);
   const nextId = useRef(1);
   const listRef = useRef<HTMLElement>(null);
 
@@ -455,7 +545,16 @@ export default function SpraySePehle() {
 
             {m.from === "bot" && !m.typing && m.kind === "verdict" && m.problemId && (
               <div className="actions">
-                <label className="action" aria-disabled={busy}>
+                <label
+                  className="action"
+                  aria-disabled={busy}
+                  onClick={(e) => {
+                    if (usesWebcamWindow()) {
+                      e.preventDefault();
+                      setCamera({ target: "bottle", m });
+                    }
+                  }}
+                >
                   <input
                     className="visually-hidden"
                     type="file"
@@ -485,7 +584,16 @@ export default function SpraySePehle() {
       </main>
 
       <footer className="composer">
-        <label className="primary" aria-disabled={busy}>
+        <label
+          className="primary"
+          aria-disabled={busy}
+          onClick={(e) => {
+            if (usesWebcamWindow()) {
+              e.preventDefault();
+              setCamera({ target: "leaf" });
+            }
+          }}
+        >
           <input
             className="visually-hidden"
             type="file"
@@ -513,6 +621,23 @@ export default function SpraySePehle() {
           🖼️ <span className="ur">گیلری</span>
         </label>
       </footer>
+
+      {camera && (
+        <CameraWindow
+          title={
+            camera.target === "leaf"
+              ? { ur: "پتے کی تصویر", en: "Photo of the leaf" }
+              : { ur: "بوتل کا لیبل", en: "Photo of the bottle label" }
+          }
+          onClose={() => setCamera(null)}
+          onFile={(file) => {
+            const c = camera;
+            setCamera(null);
+            if (c.target === "leaf") onPhoto(file);
+            else onBottle(c.m, file);
+          }}
+        />
+      )}
 
       {showInfo && (
         <div className="sheet-backdrop" onClick={() => setShowInfo(false)}>

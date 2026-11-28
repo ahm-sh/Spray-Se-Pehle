@@ -1,33 +1,29 @@
 <div align="center">
 
-<img src="https://spray-se-pehle.vercel.app/icon" width="96" alt="Spray Se Pehle leaf logo" />
+<img src="https://spray-se-pehle.vercel.app/icon" width="80" alt="Spray Se Pehle leaf logo" />
 
-# Spray Se Pehle · سپرے سے پہلے
+# Spray Se Pehle
 
-### *“Before you spray.”* The only advisor in the village that can say **“don’t spray”**.
+**سپرے سے پہلے · Before you spray**
 
-An independent pest advisor for Pakistan’s cotton and wheat farmers. Snap a leaf, get an answer in Urdu, decided by the **Punjab Agriculture Department’s official thresholds**, not by the person selling the pesticide.
+The independent pest advisor that can say *“don’t spray”*.<br/>
+Snap a cotton or wheat leaf, get an answer in Urdu, decided by Punjab’s official thresholds.
 
-[![Live app](https://img.shields.io/badge/Live_app-spray--se--pehle.vercel.app-0B7A5E?style=for-the-badge)](https://spray-se-pehle.vercel.app)
-[![Outbreak map](https://img.shields.io/badge/Outbreak_map-61_tehsils-B4380F?style=for-the-badge)](https://spray-se-pehle.vercel.app/map)
+[Live app](https://spray-se-pehle.vercel.app) &nbsp;·&nbsp; [Outbreak map](https://spray-se-pehle.vercel.app/map) &nbsp;·&nbsp; [Video]([VIDEO-LINK]) &nbsp;·&nbsp; [Pitch deck]([DECK-LINK])
 
-![Track 4](https://img.shields.io/badge/Capital_Youth_Expo_2026-Track_4:_Smart_Agriculture_%26_Climate-0F2A24)
-![Tests](https://img.shields.io/badge/tests-71_passing-0B7A5E)
-![Photo accuracy](https://img.shields.io/badge/photo_test_set-7%2F7_correct-0B7A5E)
-![Cost](https://img.shields.io/badge/running_cost-free_tier-E8A33D)
+<br/>
 
-**[Try it](https://spray-se-pehle.vercel.app)** · **[Outbreak map](https://spray-se-pehle.vercel.app/map)** · **[2-min video]([VIDEO-LINK])** · **[Pitch deck]([DECK-LINK])**
+<img src="docs/screenshots/03-dont-spray.jpg" width="230" alt="Don't spray verdict" />
+&nbsp;&nbsp;
+<img src="docs/screenshots/04-bottle-check.jpg" width="230" alt="Dealer bottle check" />
+&nbsp;&nbsp;
+<img src="docs/screenshots/07-map.jpg" width="230" alt="Outbreak map" />
+
+<sub>Don’t spray yet &nbsp;·&nbsp; Check the dealer’s bottle &nbsp;·&nbsp; Outbreak map</sub>
+
+<sub>Capital Youth Expo 2026 · Track 4: Smart Agriculture &amp; Climate</sub>
 
 </div>
-
-<table align="center">
-<tr>
-<td align="center"><img src="docs/screenshots/03-dont-spray.jpg" width="230" alt="Don't spray verdict"/><br/><b>“Don’t spray yet”</b><br/><sub>Below the official threshold: save the money</sub></td>
-<td align="center"><img src="docs/screenshots/04-bottle-check.jpg" width="230" alt="Dealer bottle check"/><br/><b>Dealer-bottle check</b><br/><sub>Reads the label before you buy</sub></td>
-<td align="center"><img src="docs/screenshots/05-virus.jpg" width="230" alt="Leaf curl virus answer"/><br/><b>“No spray cures a virus”</b><br/><sub>Leaf curl: manage whitefly instead</sub></td>
-<td align="center"><img src="docs/screenshots/07-map.jpg" width="230" alt="Outbreak map"/><br/><b>Outbreak map</b><br/><sub>Official scouting, 61 tehsils</sub></td>
-</tr>
-</table>
 
 ---
 
@@ -62,7 +58,7 @@ Diagnosing the pest isn’t the hard part. **The conflict of interest is.**
 
 </td>
 <td width="50%" align="center">
-<img src="docs/screenshots/06-virus-question.jpg" width="300" alt="Counting question with tap buttons"/>
+<img src="docs/screenshots/06-virus-question.jpg" width="260" alt="Counting question with tap buttons"/>
 </td>
 </tr>
 </table>
@@ -187,7 +183,9 @@ WhatsApp setup (Meta Cloud API): [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md
 
 Built for **Capital Youth Expo 2026** · Hackathon 04-HK · Track 4: Smart Agriculture & Climate, during the official window (Nov 16–28, 2026).
 
-**Team:** [Your name] · [Teammates]
+**Team**
+
+Abdul Hannan (team lead) · Areeba Syed · Muhammad Dawood Ali Khan · Syeda Rida e Zainab
 
 *Decision support, not a substitute for the Agriculture Department. We sell no pesticide and store no phone numbers or photos.*
 
