@@ -63,6 +63,60 @@ export function noAnswer(reason: string): Diagnosis {
   };
 }
 
+/** A photo task: what to ask the model, the answer's shape, and the safe answer if it fails. */
+export interface VisionTask<T> {
+  schema: z.ZodType<T>;
+  system: string;
+  instruction: string;
+  noAnswer: (reason: string) => T;
+}
+
+export const DIAGNOSIS_TASK: VisionTask<Diagnosis> = {
+  schema: DiagnosisSchema,
+  system: SYSTEM_PROMPT,
+  instruction: USER_INSTRUCTION,
+  noAnswer,
+};
+
+// ---- Pesticide bottle labels -------------------------------------------------
+
+export const LabelSchema = z.object({
+  is_pesticide_label: z.boolean().describe("True if the photo shows a pesticide/fungicide/herbicide bottle, packet or label."),
+  product_name: z.string().describe("Brand/product name as printed, or empty string if unreadable."),
+  active_ingredients: z
+    .array(z.string())
+    .describe("Active ingredient names in English as printed (e.g. 'Pyriproxyfen'), without percentages. Empty if unreadable."),
+  concentration: z.string().describe("Strength/formulation as printed, e.g. '10.8% EC'. Empty if unreadable."),
+  chemical_class: z.enum(["insecticide", "fungicide", "herbicide", "other", "unknown"]),
+  registration_number_visible: z.boolean().describe("True only if a registration number is clearly printed on the label."),
+  registration_number: z.string().describe("The registration number as printed, or empty string."),
+  confidence: z.enum(["high", "medium", "low"]),
+  notes: z.string().describe("One short English sentence on what you could and couldn't read."),
+});
+export type LabelReading = z.infer<typeof LabelSchema>;
+
+export const LABEL_TASK: VisionTask<LabelReading> = {
+  schema: LabelSchema,
+  system: [
+    "You read pesticide bottle and packet labels photographed by farmers at shops in Pakistan. Labels may be in English and/or Urdu.",
+    "Extract only what is printed. Never guess an active ingredient that you cannot read; leave fields empty and use low confidence instead.",
+    "chemical_class: use the label's own words (Insecticide / Fungicide / Herbicide, کیڑے مار / پھپھوندی کش / جڑی بوٹی مار). If the class isn't printed but the active ingredient is a well-known chemical, use its class; otherwise 'unknown'.",
+    "If the photo is not a pesticide product (e.g. a leaf, a person, a drawing), set is_pesticide_label false.",
+  ].join("\n"),
+  instruction: "Read this pesticide label.",
+  noAnswer: (reason) => ({
+    is_pesticide_label: false,
+    product_name: "",
+    active_ingredients: [],
+    concentration: "",
+    chemical_class: "unknown",
+    registration_number_visible: false,
+    registration_number: "",
+    confidence: "low",
+    notes: `No usable answer (${reason}).`,
+  }),
+};
+
 // ---- Provider selection ------------------------------------------------------
 
 export const VISION_PROVIDERS = ["claude", "gemini"] as const;
@@ -90,8 +144,20 @@ export function modelFor(provider: VisionProvider, env: Env = process.env): stri
   return provider === "claude" ? CLAUDE_MODEL : env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 }
 
-/** Tried in order when the main Gemini model is overloaded (503) or rate-limited (429). */
-export const DEFAULT_GEMINI_FALLBACKS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.7-flash"];
+/**
+ * Tried in order when a model is overloaded (503) or out of quota (429).
+ * The free tier allows 20 requests per day PER MODEL, so a longer chain means
+ * more free checks per day. Stronger "flash" models first, lighter "lite" ones last.
+ */
+export const DEFAULT_GEMINI_FALLBACKS = [
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+  "gemini-3.5-flash",
+  "gemini-2.5-flash",
+  "gemini-omni-flash-preview",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+];
 
 export function geminiModelChain(env: Env = process.env): string[] {
   const fallbacks = env.GEMINI_FALLBACK_MODELS?.trim()
@@ -110,15 +176,61 @@ export function visionInfo(provider: VisionProvider = activeProvider()): {
     : { provider, model: modelFor(provider) };
 }
 
-export async function diagnoseImage(
+/**
+ * Backup provider used when the main one fails (busy, quota, outage).
+ * Set VISION_FALLBACK_PROVIDER, or it defaults to the other provider when its key is present.
+ */
+export function fallbackProvider(primary: VisionProvider, env: Env = process.env): VisionProvider | null {
+  const chosen = env.VISION_FALLBACK_PROVIDER?.trim().toLowerCase();
+  if (chosen === "none") return null;
+  if (isVisionProvider(chosen) && chosen !== primary) return chosen;
+  if (primary === "gemini" && env.ANTHROPIC_API_KEY) return "claude";
+  if (primary === "claude" && env.GEMINI_API_KEY) return "gemini";
+  return null;
+}
+
+async function runOn<T>(
+  provider: VisionProvider,
+  task: VisionTask<T>,
+  imageBase64: string,
+  mediaType: ImageMediaType,
+): Promise<T> {
+  if (provider === "gemini") {
+    const { runWithGemini } = await import("./vision-gemini");
+    return runWithGemini(task, imageBase64, mediaType, geminiModelChain());
+  }
+  const { runWithClaude } = await import("./vision-claude");
+  return runWithClaude(task, imageBase64, mediaType);
+}
+
+export async function runVisionTask<T>(
+  task: VisionTask<T>,
+  imageBase64: string,
+  mediaType: ImageMediaType,
+  provider: VisionProvider = activeProvider(),
+): Promise<T> {
+  try {
+    return await runOn(provider, task, imageBase64, mediaType);
+  } catch (error) {
+    const backup = fallbackProvider(provider);
+    if (!backup || !(error instanceof VisionError)) throw error;
+    console.warn(`[vision] ${provider} failed (${error.message}); trying ${backup}`);
+    return runOn(backup, task, imageBase64, mediaType);
+  }
+}
+
+export function diagnoseImage(
   imageBase64: string,
   mediaType: ImageMediaType,
   provider: VisionProvider = activeProvider(),
 ): Promise<Diagnosis> {
-  if (provider === "gemini") {
-    const { diagnoseWithGemini } = await import("./vision-gemini");
-    return diagnoseWithGemini(imageBase64, mediaType, geminiModelChain());
-  }
-  const { diagnoseWithClaude } = await import("./vision-claude");
-  return diagnoseWithClaude(imageBase64, mediaType);
+  return runVisionTask(DIAGNOSIS_TASK, imageBase64, mediaType, provider);
+}
+
+export function readPesticideLabel(
+  imageBase64: string,
+  mediaType: ImageMediaType,
+  provider: VisionProvider = activeProvider(),
+): Promise<LabelReading> {
+  return runVisionTask(LABEL_TASK, imageBase64, mediaType, provider);
 }

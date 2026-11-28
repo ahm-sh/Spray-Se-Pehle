@@ -17,7 +17,8 @@ import {
   type Reply,
 } from "./messages";
 import { recordQuery, type QueryRecord } from "./store";
-import { diagnoseImage, type Diagnosis, type ImageMediaType } from "./vision";
+import { checkBottle, type BottleCheck } from "./bottle";
+import { diagnoseImage, readPesticideLabel, type Diagnosis, type ImageMediaType, type LabelReading } from "./vision";
 import { fetchSprayWindow, type SprayWindow } from "./weather";
 
 type Channel = QueryRecord["channel"];
@@ -77,6 +78,25 @@ export async function handleCount(problemId: ProblemId, band: CountBand, channel
     action: verdict.action,
   });
   return { verdict, reply };
+}
+
+export async function handleBottle(
+  imageBase64: string,
+  mediaType: ImageMediaType,
+  problemId: ProblemId | null,
+  sprayNeeded: boolean,
+  channel: Channel,
+): Promise<{ label: LabelReading; check: Omit<BottleCheck, "reply">; reply: Reply }> {
+  const label = await readPesticideLabel(imageBase64, mediaType);
+  const { reply, ...check } = checkBottle(label, problemId, sprayNeeded);
+  await recordQuery({
+    ts: new Date().toISOString(),
+    channel,
+    crop: problemId ? getProblem(problemId).crop : "unknown",
+    problem: problemId ?? "unknown",
+    action: `bottle_${check.status}`,
+  });
+  return { label, check, reply };
 }
 
 export async function handleLocation(lat: number, lon: number): Promise<{ window: SprayWindow; reply: Reply }> {

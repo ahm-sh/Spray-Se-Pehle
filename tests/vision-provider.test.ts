@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { DEFAULT_GEMINI_MODEL, DiagnosisSchema, activeProvider, modelFor } from "../src/lib/vision";
+import { DEFAULT_GEMINI_MODEL, DiagnosisSchema, activeProvider, fallbackProvider, modelFor } from "../src/lib/vision";
+
+describe("vision fallback provider", () => {
+  it("uses the other provider only when its key exists", () => {
+    expect(fallbackProvider("gemini", {})).toBeNull();
+    expect(fallbackProvider("gemini", { ANTHROPIC_API_KEY: "x" })).toBe("claude");
+    expect(fallbackProvider("claude", { GEMINI_API_KEY: "x" })).toBe("gemini");
+  });
+  it("can be forced or switched off", () => {
+    expect(fallbackProvider("gemini", { ANTHROPIC_API_KEY: "x", VISION_FALLBACK_PROVIDER: "none" })).toBeNull();
+    expect(fallbackProvider("gemini", { VISION_FALLBACK_PROVIDER: "claude" })).toBe("claude");
+    expect(fallbackProvider("gemini", { VISION_FALLBACK_PROVIDER: "gemini" })).toBeNull();
+  });
+});
 
 describe("vision provider selection", () => {
   it("VISION_PROVIDER wins when set", () => {

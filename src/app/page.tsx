@@ -10,7 +10,7 @@ import { WELCOME, type Reply, type ReplyOption } from "@/lib/messages";
 
 const SITE_URL = "https://spray-se-pehle.vercel.app";
 
-type Kind = "question" | "verdict" | "weather" | "info" | "error";
+type Kind = "question" | "verdict" | "weather" | "bottle" | "info" | "error";
 
 interface Message {
   id: number;
@@ -24,12 +24,20 @@ interface Message {
   kind?: Kind;
   evidence?: string;
   typing?: boolean;
+  /** For verdicts: which problem and what we decided, so a bottle can be checked against it. */
+  problemId?: string;
+  action?: string;
   time: string;
+}
+
+interface VerdictInfo {
+  action: string;
+  problemId: string;
 }
 
 interface DiagnoseResponse {
   diagnosis?: { problem: string; confidence: string; visible_evidence: string };
-  verdict?: { action: string } | null;
+  verdict?: VerdictInfo | null;
   reply?: Reply;
   error?: string;
 }
@@ -126,8 +134,17 @@ export default function SpraySePehle() {
     );
   }
 
-  function botReply(typingId: number, reply: Reply, kind: Kind, evidence?: string) {
-    replace(typingId, { ur: reply.ur, en: reply.en, options: reply.options, requestLocation: reply.requestLocation, kind, evidence });
+  function botReply(typingId: number, reply: Reply, kind: Kind, evidence?: string, verdict?: VerdictInfo | null) {
+    replace(typingId, {
+      ur: reply.ur,
+      en: reply.en,
+      options: reply.options,
+      requestLocation: reply.requestLocation,
+      kind,
+      evidence,
+      problemId: verdict?.problemId,
+      action: verdict?.action,
+    });
   }
 
   async function onPhoto(file: File | undefined) {
@@ -147,7 +164,7 @@ export default function SpraySePehle() {
       const d = json.diagnosis;
       const kind: Kind = !res.ok ? "error" : d?.problem === "healthy" ? "verdict" : kindFromAction(json.verdict?.action);
       const evidence = d ? `AI saw: ${d.visible_evidence} (confidence: ${d.confidence})` : undefined;
-      botReply(typingId, json.reply, kind, evidence);
+      botReply(typingId, json.reply, kind, evidence, json.verdict);
     } catch {
       replace(typingId, {
         ur: "معذرت، ابھی جواب نہیں دے سکے۔ انٹرنیٹ چیک کر کے دوبارہ تصویر بھیجیں۔",
@@ -171,11 +188,42 @@ export default function SpraySePehle() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ optionId: option.id }),
       });
-      const json = (await res.json()) as { reply?: Reply; verdict?: { action: string }; error?: string };
+      const json = (await res.json()) as { reply?: Reply; verdict?: VerdictInfo; error?: string };
       if (!json.reply) throw new Error(json.error);
-      botReply(typingId, json.reply, kindFromAction(json.verdict?.action));
+      botReply(typingId, json.reply, kindFromAction(json.verdict?.action), undefined, json.verdict);
     } catch {
       replace(typingId, { ur: "معذرت، دوبارہ کوشش کریں۔", en: "Sorry, please try again.", kind: "error" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onBottle(m: Message, file: File | undefined) {
+    if (!file || busy) return;
+    setBusy(true);
+    push({ from: "me", image: URL.createObjectURL(file), en: "🧴 Dealer's bottle" });
+    const typingId = push({ from: "bot", typing: true });
+    try {
+      const image = await toUploadDataUrl(file);
+      const res = await fetch("/api/bottle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image, problemId: m.problemId, sprayNeeded: m.action !== "dont_spray" }),
+      });
+      const json = (await res.json()) as {
+        reply?: Reply;
+        label?: { notes: string; confidence: string };
+        error?: string;
+      };
+      if (!json.reply) throw new Error(json.error || `HTTP ${res.status}`);
+      const evidence = json.label ? `Label read: ${json.label.notes} (confidence: ${json.label.confidence})` : undefined;
+      botReply(typingId, json.reply, res.ok ? "bottle" : "error", evidence);
+    } catch {
+      replace(typingId, {
+        ur: "معذرت، لیبل نہیں پڑھ سکے۔ دوبارہ تصویر بھیجیں۔",
+        en: "Sorry, we couldn't read the label. Please send the photo again.",
+        kind: "error",
+      });
     } finally {
       setBusy(false);
     }
@@ -305,7 +353,27 @@ export default function SpraySePehle() {
               </div>
             )}
 
-            {m.from === "bot" && !m.typing && (m.kind === "verdict" || m.kind === "weather") && (
+            {m.from === "bot" && !m.typing && m.kind === "verdict" && m.problemId && (
+              <div className="actions">
+                <label className="action" aria-disabled={busy}>
+                  <input
+                    className="visually-hidden"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    disabled={busy}
+                    onChange={(e) => {
+                      onBottle(m, e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  🧴 دکاندار کی بوتل چیک کریں
+                  {english && <small>Check the dealer&rsquo;s bottle (photo of the label)</small>}
+                </label>
+              </div>
+            )}
+
+            {m.from === "bot" && !m.typing && (m.kind === "verdict" || m.kind === "weather" || m.kind === "bottle") && (
               <div className="actions">
                 <a className="action share" href={shareUrl(m)} target="_blank" rel="noreferrer" style={{ textAlign: "center", textDecoration: "none" }}>
                   واٹس ایپ پر بھیجیں · Share on WhatsApp

@@ -1,5 +1,5 @@
 import { redisConfigured } from "@/lib/store";
-import { visionInfo } from "@/lib/vision";
+import { activeProvider, fallbackProvider, visionInfo } from "@/lib/vision";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export async function GET(): Promise<Response> {
   const set = (name: string) => Boolean(process.env[name]);
   return Response.json({
     ok: true,
-    vision: visionInfo(),
+    vision: { ...visionInfo(), backupProvider: fallbackProvider(activeProvider()) },
     configured: {
       anthropic: set("ANTHROPIC_API_KEY"),
       gemini: set("GEMINI_API_KEY"),
