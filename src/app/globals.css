@@ -317,6 +317,103 @@ label.action[aria-disabled="true"] {
   white-space: nowrap;
 }
 
+/* ---- Outbreak map ---- */
+.map-app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 900px;
+  margin: 0 auto;
+  background: #ffffff;
+}
+.header a.back,
+.header a.map-link {
+  color: inherit;
+  text-decoration: none;
+  font-size: 20px;
+  padding: 4px 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.pest-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 10px;
+  background: #f0f2f5;
+  flex-shrink: 0;
+}
+.pest-chips button {
+  flex-shrink: 0;
+  border: 1px solid #d1d7db;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 2px 12px 4px;
+  cursor: pointer;
+  text-align: center;
+}
+.pest-chips button[aria-pressed="true"] {
+  background: var(--wa-header);
+  border-color: var(--wa-header);
+  color: #ffffff;
+}
+.pest-chips .ur {
+  display: block;
+  font-family: var(--font-urdu), serif;
+  font-size: 14px;
+  line-height: 1.9;
+}
+.pest-chips small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.8;
+  line-height: 1.2;
+  padding-bottom: 2px;
+}
+.map {
+  flex: 1;
+  min-height: 300px;
+}
+.map-panel {
+  padding: 10px 14px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  max-height: 38dvh;
+  overflow-y: auto;
+  border-top: 1px solid #e9edef;
+}
+.map-panel h3 {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+.map-panel ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.map-panel .muted {
+  color: var(--wa-muted);
+}
+.map-panel .source {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--wa-muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
 /* ---- Info sheet ---- */
 .sheet-backdrop {
   position: fixed;

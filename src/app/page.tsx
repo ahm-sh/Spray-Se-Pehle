@@ -287,6 +287,9 @@ export default function SpraySePehle() {
           <div className="ur">سپرے سے پہلے</div>
           <div className="sub">Spray Se Pehle · independent advice · we sell no pesticide</div>
         </div>
+        <a href="/map" className="map-link" aria-label="Pest outbreak map">
+          🗺️
+        </a>
         <button onClick={toggleEnglish} aria-pressed={english} aria-label="Show English translations">
           EN
         </button>

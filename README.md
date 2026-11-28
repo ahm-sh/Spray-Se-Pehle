@@ -18,6 +18,8 @@ Most smallholders get pest advice from the pesticide dealer who sells them the s
 4. For the **leaf curl virus**, it explains no spray cures a virus and checks the whitefly that spreads it. For **wheat rust** (a fungus), it says to use a fungicide, not an insecticide.
 5. Before spraying, the farmer shares a **location** (or picks a district) and gets a weather check (rain or wind would waste the spray).
 6. **Share on WhatsApp:** one tap forwards the verdict to the dealer or family through WhatsApp's free share link. No business API is needed.
+7. **Check the dealer's bottle:** photograph the pesticide on offer; the app reads the label and says whether it's the right product for the diagnosed problem (e.g. "wrong product: rust is a fungus, this is an insecticide"), and warns when no registration number is visible.
+8. **Outbreak map** ([/map](https://spray-se-pehle.vercel.app/map)): the Punjab Pest Warning department's weekly cotton scouting (hot-spot % for 61 tehsils, 1st week Oct 2026) on a map, per pest, plus counts of checks farmers make in the app. Today that data is published weekly as a PDF table.
 
 Replies are in **Urdu** (with English underneath, which can be switched off). The app can be added to the home screen like a normal app.
 
@@ -71,6 +73,7 @@ WhatsApp setup: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
 | **Claude API** (Anthropic, model `claude-opus-5-5`) via `@anthropic-ai/sdk` | Reading leaf photos (structured output); alternative provider |
 | **WhatsApp Cloud API** (Meta, free test number) | Receiving photos, sending replies and buttons |
 | **Open-Meteo Forecast API** (free, no key) | Rain and wind check before spraying |
+| **Leaflet** + **OpenStreetMap** tiles | Outbreak map |
 | **Upstash Redis** (optional) | Anonymised query log for the outbreak map |
 | Next.js, React, Zod, `@vercel/functions` | Web app, API routes, schema validation |
 | Vitest, tsx, TypeScript | Tests and scripts |
