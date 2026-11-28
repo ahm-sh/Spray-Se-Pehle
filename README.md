@@ -11,7 +11,7 @@ Most smallholders get pest advice from the pesticide dealer who sells them the s
 
 ## What it does
 1. A farmer opens the **WhatsApp-style web app** on any phone browser and takes a **photo** of an affected leaf (the app shrinks it first for slow networks).
-2. An AI vision model (**Google Gemini or Anthropic Claude**, switchable) identifies the crop and problem (whitefly, jassid, thrips, pink bollworm, cotton leaf curl virus, wheat yellow/brown rust, wheat aphid), or asks for a clearer photo when unsure.
+2. An AI vision model (**Google Gemini or Anthropic Claude**, switchable) identifies the crop and problem (whitefly, jassid, thrips, pink bollworm, mealybug, cotton leaf curl virus, wheat yellow/brown rust, wheat aphid), or asks for a clearer photo when unsure.
 3. For insects, it asks **one counting question** with tap-to-answer buttons, then compares the answer with the **official economic threshold**:
    - below the threshold: **"Don't spray yet, recheck in 3 days"**
    - at or above it: **spray**, with officially recommended active ingredients
@@ -35,8 +35,8 @@ The model only says *what it sees*. Every threshold, chemical and dose comes fro
 
 ### Honest limits
 - The photo step can be wrong. Low-confidence photos get "send a clearer photo" instead of a guess.
-- All thresholds were checked against the Punjab Agriculture Department's live threshold table (28 Nov 2026). Official chemical recommendations are verified for whitefly and wheat rust only; jassid, thrips, pink bollworm and wheat aphid get "use a registered insecticide per the current advisory".
-- Other pests on the official table (mealybug, mites, spotted/American bollworm, armyworm, dusky cotton bug) aren't covered yet; they get "not on our list, call the helpline" instead of a guess.
+- All thresholds were checked against the Punjab Agriculture Department's live threshold table (28 Nov 2026). Cotton chemical lists and per-acre doses (whitefly, jassid, thrips, pink bollworm, mealybug) come from the Punjab Pest Warning weekly report's Cotton Pest Management Advisory (1st week Oct 2026), along with its non-chemical advice (sticky traps, pheromone traps, Trichogramma/Chrysoperla cards). Wheat rust fungicides come from a 2023 Punjab advisory without doses; wheat aphid has no verified product list yet, so it gets "use a registered insecticide per the current advisory".
+- Other pests on the official table (mites, spotted/American bollworm, armyworm, dusky cotton bug) aren't covered yet; they get "not on our list, call the helpline" instead of a guess.
 - Weather rules (no rain in 12 h, wind ≤ 15 km/h) are general good spraying practice, not official values.
 - Voice notes aren't understood yet: Punjabi and Saraiki speech recognition is unreliable, so input is photo + buttons.
 

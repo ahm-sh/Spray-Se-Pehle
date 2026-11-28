@@ -55,8 +55,17 @@ describe("bottle check", () => {
     expect(r.reply.en).toContain("Pyriproxyfen");
   });
 
-  it("jassid (no official list) + insecticide -> right type but unverified", () => {
-    expect(checkBottle(label({ active_ingredients: ["Acetamiprid"] }), "cotton_jassid").status).toBe("class_ok_unverified");
+  it("jassid + an insecticide not on the official jassid list -> not_on_list", () => {
+    expect(checkBottle(label({ active_ingredients: ["Acetamiprid"] }), "cotton_jassid").status).toBe("not_on_list");
+    expect(checkBottle(label({ active_ingredients: ["Flupyradifurone"] }), "cotton_jassid").status).toBe("match");
+  });
+
+  it("wheat aphid (no official product list) + insecticide -> right type but unverified", () => {
+    expect(checkBottle(label({ active_ingredients: ["Imidacloprid"] }), "wheat_aphid").status).toBe("class_ok_unverified");
+  });
+
+  it("mealybug + an official product -> match", () => {
+    expect(checkBottle(label({ active_ingredients: ["Profenofos"] }), "cotton_mealybug").status).toBe("match");
   });
 
   it("leaf curl virus: no spray cures it; a whitefly chemical is only useful above the whitefly threshold", () => {
@@ -93,7 +102,7 @@ describe("bottle check", () => {
 
   it("infers the class from the official lists when the label doesn't say", () => {
     expect(effectiveClass(label({ chemical_class: "unknown", active_ingredients: ["Propiconazole"] }))).toBe("fungicide");
-    expect(effectiveClass(label({ chemical_class: "unknown", active_ingredients: ["Buprofezin"] }))).toBe("insecticide");
+    expect(effectiveClass(label({ chemical_class: "unknown", active_ingredients: ["Flupyradifurone"] }))).toBe("insecticide");
     expect(effectiveClass(label({ chemical_class: "unknown", active_ingredients: ["Mystery"] }))).toBe("unknown");
   });
 });

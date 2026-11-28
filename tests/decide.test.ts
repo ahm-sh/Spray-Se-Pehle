@@ -41,18 +41,32 @@ describe("decide: official thresholds", () => {
     });
   }
 
-  it("whitefly spray lists only the verified Pakistani actives", () => {
-    const v = decide("cotton_whitefly", "at_or_above");
-    expect(v.chemicalsUnverified).toBe(false);
-    expect(v.chemicals.map((c) => c.activeIngredient)).toContain("Pyriproxyfen");
+  it("cotton sprays list the official Oct 2026 advisory products with per-acre doses", () => {
+    const expected: Record<string, string> = {
+      cotton_whitefly: "Pyriproxyfen",
+      cotton_jassid: "Flupyradifurone",
+      cotton_thrips: "Spinetoram",
+      cotton_pink_bollworm: "Bifenthrin",
+    };
+    for (const [id, active] of Object.entries(expected)) {
+      const v = decide(id as keyof typeof PROBLEMS, "at_or_above");
+      expect(v.chemicalsUnverified).toBe(false);
+      expect(v.chemicals.map((c) => c.activeIngredient)).toContain(active);
+      expect(v.chemicals.every((c) => c.doseEn?.includes("per acre"))).toBe(true);
+    }
+    expect(PROBLEMS.cotton_whitefly.chemicals).toHaveLength(10);
   });
 
-  it("jassid/thrips/pink bollworm/wheat aphid spray is flagged unverified (no invented chemicals)", () => {
-    for (const id of ["cotton_jassid", "cotton_thrips", "cotton_pink_bollworm", "wheat_aphid"] as const) {
-      const v = decide(id, "at_or_above");
-      expect(v.chemicals).toEqual([]);
-      expect(v.chemicalsUnverified).toBe(true);
-    }
+  it("wheat aphid spray is flagged unverified (no invented chemicals)", () => {
+    const v = decide("wheat_aphid", "at_or_above");
+    expect(v.chemicals).toEqual([]);
+    expect(v.chemicalsUnverified).toBe(true);
+  });
+
+  it("mealybug: official rule 'on appearance' means spray without a count", () => {
+    const v = decide("cotton_mealybug", null);
+    expect(v.action).toBe("spray");
+    expect(v.chemicals.map((c) => c.activeIngredient)).toContain("Profenofos");
   });
 });
 

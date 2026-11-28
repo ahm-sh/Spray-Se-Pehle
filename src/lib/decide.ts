@@ -41,7 +41,8 @@ export function decide(problemId: ProblemId, count: CountBand | null): Verdict {
     return { ...base, action: "virus_check_vector", askAbout: p.vector };
   }
 
-  if (p.kind === "fungus") {
+  // Fungal disease, or an insect whose official rule is "control on appearance" (e.g. mealybug).
+  if (p.kind === "fungus" || p.thresholdStatus === "on_appearance") {
     return {
       ...base,
       action: "spray",

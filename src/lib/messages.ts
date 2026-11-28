@@ -3,7 +3,15 @@
  * Templates only: numbers are filled in from knowledge.ts, never generated.
  */
 import { type CountBand, type Verdict } from "./decide";
-import { HELPLINES, getProblem, isProblemId, type Crop, type ProblemId } from "./knowledge";
+import {
+  HELPLINES,
+  getProblem,
+  isProblemId,
+  type Chemical,
+  type Crop,
+  type Problem,
+  type ProblemId,
+} from "./knowledge";
 import type { SprayWindow } from "./weather";
 
 export interface ReplyOption {
@@ -91,16 +99,23 @@ function chemicalLines(v: Verdict): { ur: string; en: string } {
       en: `Use a registered ${p.chemicalClass ?? "pesticide"} as per the current Agriculture Department advisory; confirm the product with your agriculture officer or helpline ${HELPLINE_TEXT}.`,
     };
   }
-  const list = v.chemicals
-    .map((c) => (c.doseEn ? `${c.activeIngredient} (${c.doseEn})` : c.activeIngredient))
-    .join("، ");
-  const listEn = v.chemicals
-    .map((c) => (c.doseEn ? `${c.activeIngredient} (${c.doseEn})` : c.activeIngredient))
-    .join("; ");
+  const item = (c: Chemical) => (c.doseEn ? `${c.activeIngredient} (${c.doseEn})` : c.activeIngredient);
+  const hasDoses = v.chemicals.some((c) => c.doseEn);
+  const insect = p.chemicalClass === "insecticide";
   return {
-    ur: `سرکاری سفارش کردہ اجزاء (ان میں سے کوئی ایک): ${list}۔ مقدار بوتل کے رجسٹرڈ لیبل کے مطابق رکھیں۔`,
-    en: `Officially recommended active ingredients (any one): ${listEn}. Follow the registered label for dose.`,
+    ur:
+      `سرکاری سفارش کردہ (ان میں سے کوئی ایک${hasDoses ? "، سرکاری مقدار کے ساتھ" : ""}):\n` +
+      v.chemicals.map((c) => `• ${ltr(item(c))}`).join("\n") +
+      `\nبوتل کا رجسٹرڈ لیبل ضرور پڑھیں۔${insect ? " ایک ہی گروپ کی دوا بار بار نہ ڈالیں۔" : ""}`,
+    en:
+      `Officially recommended (any one${hasDoses ? ", official dose" : ""}):\n` +
+      v.chemicals.map((c) => `• ${item(c)}`).join("\n") +
+      `\nAlways read the registered label.${insect ? " Don't repeat insecticides from the same group." : ""}`,
   };
+}
+
+function adviceLines(p: Problem): { ur: string; en: string } {
+  return p.nonChemical ? { ur: `\n${p.nonChemical.ur}`, en: `\n${p.nonChemical.en}` } : { ur: "", en: "" };
 }
 
 export function renderVerdict(v: Verdict): Reply {
@@ -127,26 +142,29 @@ export function renderVerdict(v: Verdict): Reply {
     case "virus_check_vector": {
       const vec = getProblem(v.askAbout!);
       const vt = vec.threshold!;
+      const adv = adviceLines(p);
       return {
         ur:
-          `${p.nameUr} کا کوئی سپرے علاج نہیں۔ وائرس کے لیے زہر نہ خریدیں، پیسہ ضائع ہوگا۔\n` +
+          `${p.nameUr} کا کوئی سپرے علاج نہیں۔ وائرس کے لیے زہر نہ خریدیں، پیسہ ضائع ہوگا۔${adv.ur}\n` +
           `یہ وائرس ${vec.nameUr} پھیلاتی ہے، اس لیے صرف ${vec.nameUr} کو دیکھیں۔\n${vt.questionUr}`,
         en:
-          `There is no spray that cures ${p.nameEn}. Don't buy pesticide for the virus; it wastes money.\n` +
+          `There is no spray that cures ${p.nameEn}. Don't buy pesticide for the virus; it wastes money.${adv.en}\n` +
           `The virus is spread by ${vec.nameEn}, so only the ${vec.nameEn} count matters.\n${vt.questionEn}`,
         options: countOptions(vec.id),
       };
     }
 
-    case "dont_spray":
+    case "dont_spray": {
+      const adv = adviceLines(p);
       return {
         ur:
           `✅ ابھی سپرے نہ کریں۔\n${p.nameUr} نقصان کی سرکاری حد (${t!.value} ${t!.unitUr}) سے کم ہے، اس لیے سپرے کا خرچہ بچائیں۔\n` +
-          `${v.recheckDays} دن بعد دوبارہ گنیں۔ ہفتے میں دو بار کھیت کا معائنہ کریں۔\n\n${FOOTER.ur}`,
+          `${v.recheckDays} دن بعد دوبارہ گنیں۔${adv.ur}\n\n${FOOTER.ur}`,
         en:
           `✅ Don't spray yet.\n${p.nameEn} is below the official threshold (${t!.value} ${t!.unitEn}), so save the cost of a spray.\n` +
-          `Count again in ${v.recheckDays} days. Scout the field twice a week.\n\n${FOOTER.en}`,
+          `Count again in ${v.recheckDays} days.${adv.en}\n\n${FOOTER.en}`,
       };
+    }
 
     case "spray": {
       const chem = chemicalLines(v);
@@ -163,11 +181,19 @@ export function renderVerdict(v: Verdict): Reply {
           requestLocation: true,
         };
       }
+      const adv = adviceLines(p);
+      const reason = t
+        ? {
+            ur: `${p.nameUr} نقصان کی سرکاری حد (${t.value} ${t.unitUr}) تک پہنچ چکی ہے۔`,
+            en: `${p.nameEn} has reached the official threshold (${t.value} ${t.unitEn}).`,
+          }
+        : {
+            ur: `${p.nameUr} کے لیے سرکاری ہدایت ہے کہ نظر آتے ہی کنٹرول کریں۔`,
+            en: `The official rule for ${p.nameEn} is to control it as soon as it appears.`,
+          };
       return {
-        ur:
-          `⚠️ سپرے کی ضرورت ہے۔\n${p.nameUr} نقصان کی سرکاری حد (${t!.value} ${t!.unitUr}) تک پہنچ چکی ہے۔\n${chem.ur}\n\n${FOOTER.ur}`,
-        en:
-          `⚠️ Spray is justified.\n${p.nameEn} has reached the official threshold (${t!.value} ${t!.unitEn}).\n${chem.en}\n\n${FOOTER.en}`,
+        ur: `⚠️ سپرے کی ضرورت ہے۔\n${reason.ur}\n${chem.ur}${adv.ur}\n\n${FOOTER.ur}`,
+        en: `⚠️ Spray is justified.\n${reason.en}\n${chem.en}${adv.en}\n\n${FOOTER.en}`,
         requestLocation: true,
       };
     }
@@ -208,8 +234,8 @@ export function renderWeather(w: SprayWindow): Reply {
     };
   }
   return {
-    ur: `☀️ اگلے 12 گھنٹے بارش کا امکان نہیں اور ہوا ہلکی ہے (${w.maxWindKmh} کلومیٹر فی گھنٹہ)۔ سپرے کے لیے موسم ٹھیک ہے۔ صبح سویرے یا شام کو سپرے کریں۔`,
-    en: `☀️ No rain expected in the next 12 hours and wind is light (${w.maxWindKmh} km/h). Weather is fine for spraying; spray early morning or evening.`,
+    ur: `☀️ اگلے 12 گھنٹے بارش کا امکان نہیں اور ہوا ہلکی ہے (${w.maxWindKmh} کلومیٹر فی گھنٹہ)۔ سپرے کے لیے موسم ٹھیک ہے۔ سرکاری مشورہ: سپرے شام کے وقت کریں۔`,
+    en: `☀️ No rain expected in the next 12 hours and wind is light (${w.maxWindKmh} km/h). Weather is fine for spraying; official advice is to spray in the evening.`,
   };
 }
 
