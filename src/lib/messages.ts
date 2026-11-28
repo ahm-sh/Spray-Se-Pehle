@@ -23,6 +23,9 @@ export interface Reply {
 }
 
 const HELPLINE_TEXT = HELPLINES.join(" / ");
+/** In right-to-left Urdu text, "0800-15000" would display reversed; wrap it as a left-to-right island. */
+const ltr = (s: string) => `⁦${s}⁩`;
+const HELPLINE_TEXT_UR = HELPLINES.map(ltr).join(" / ");
 
 export const FOOTER: Pick<Reply, "ur" | "en"> = {
   ur: "ہم کوئی زہر نہیں بیچتے۔ یہ مشورہ محکمہ زراعت پنجاب کی سرکاری حدوں پر مبنی ہے۔",
@@ -84,7 +87,7 @@ function chemicalLines(v: Verdict): { ur: string; en: string } {
   if (v.chemicalsUnverified || v.chemicals.length === 0) {
     const kindUr = p.chemicalClass === "fungicide" ? "فنگس کش" : "کیڑے مار";
     return {
-      ur: `محکمہ زراعت کی تازہ ہدایت کے مطابق کوئی رجسٹرڈ ${kindUr} زہر استعمال کریں۔ نام کی تصدیق زراعت افسر یا ہیلپ لائن ${HELPLINE_TEXT} سے کریں۔`,
+      ur: `محکمہ زراعت کی تازہ ہدایت کے مطابق کوئی رجسٹرڈ ${kindUr} زہر استعمال کریں۔ نام کی تصدیق زراعت افسر یا ہیلپ لائن ${HELPLINE_TEXT_UR} سے کریں۔`,
       en: `Use a registered ${p.chemicalClass ?? "pesticide"} as per the current Agriculture Department advisory; confirm the product with your agriculture officer or helpline ${HELPLINE_TEXT}.`,
     };
   }
@@ -173,7 +176,7 @@ export function renderVerdict(v: Verdict): Reply {
       return {
         ur:
           `${p.nameUr} کی سرکاری نقصان کی حد ابھی ہمارے نظام میں شامل نہیں، اس لیے ہم اندازے سے مشورہ نہیں دیں گے۔\n` +
-          `اپنے زراعت افسر سے رابطہ کریں یا ہیلپ لائن ${HELPLINE_TEXT} پر کال کریں (صبح 8 سے رات 8 بجے)۔`,
+          `اپنے زراعت افسر سے رابطہ کریں یا ہیلپ لائن ${HELPLINE_TEXT_UR} پر کال کریں (صبح 8 سے رات 8 بجے)۔`,
         en:
           `The official threshold for ${p.nameEn} is not in our system yet, so we won't guess.\n` +
           `Contact your agriculture officer or call ${HELPLINE_TEXT} (8am-8pm).`,
@@ -215,6 +218,21 @@ export const LOCATION_REQUEST: Reply = {
   en: "Send your location so we can check the weather before you spray.",
 };
 
+export const TOO_LARGE: Reply = {
+  ur: "تصویر بہت بڑی ہے یا اس قسم کی فائل نہیں پڑھ سکتے۔ براہ کرم عام تصویر بھیجیں۔",
+  en: "The photo is too large or in a format we can't read. Please send a normal photo.",
+};
+
+export const VOICE_NOT_YET: Reply = {
+  ur: "آواز کا پیغام ابھی سمجھ نہیں سکتے۔ براہ کرم متاثرہ پتے کی تصویر بھیجیں۔",
+  en: "We can't understand voice notes yet. Please send a photo of the affected leaf.",
+};
+
+export const LIMIT_REACHED: Reply = {
+  ur: `آج تصویروں کی حد پوری ہو گئی ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں، یا ہیلپ لائن ${HELPLINE_TEXT_UR} پر کال کریں۔`,
+  en: `The photo limit has been reached for now. Please try again later, or call ${HELPLINE_TEXT}.`,
+};
+
 // ---- Other states ---------------------------------------------------------
 
 export const WELCOME: Reply = {
@@ -224,7 +242,7 @@ export const WELCOME: Reply = {
 
 export const UNCLEAR: Reply = {
   ur: "تصویر سے یقین نہیں ہو سکا۔ دن کی روشنی میں پتے کی قریب سے صاف تصویر بھیجیں (اوپر اور نیچے دونوں طرف)۔\n" +
-    `مسئلہ جاری رہے تو ہیلپ لائن ${HELPLINE_TEXT} پر کال کریں۔`,
+    `مسئلہ جاری رہے تو ہیلپ لائن ${HELPLINE_TEXT_UR} پر کال کریں۔`,
   en: "We couldn't tell from this photo. Send a close, sharp photo of the leaf in daylight (top and underside).\n" +
     `If it keeps happening, call ${HELPLINE_TEXT}.`,
 };
@@ -243,7 +261,7 @@ export const OTHER_CROP: Reply = {
 };
 
 export const OTHER_PROBLEM: Reply = {
-  ur: `یہ مسئلہ ابھی ہماری فہرست میں نہیں۔ ہم اندازے سے مشورہ نہیں دیں گے۔ زراعت افسر یا ہیلپ لائن ${HELPLINE_TEXT} سے رابطہ کریں۔`,
+  ur: `یہ مسئلہ ابھی ہماری فہرست میں نہیں۔ ہم اندازے سے مشورہ نہیں دیں گے۔ زراعت افسر یا ہیلپ لائن ${HELPLINE_TEXT_UR} سے رابطہ کریں۔`,
   en: `This problem isn't on our list yet, so we won't guess. Contact your agriculture officer or ${HELPLINE_TEXT}.`,
 };
 

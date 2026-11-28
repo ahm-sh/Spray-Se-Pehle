@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { handleCount, handleLocation, handlePhoto } from "@/lib/flow";
-import { ERROR_REPLY, WELCOME, decodeCountOption, type Reply } from "@/lib/messages";
+import { ERROR_REPLY, TOO_LARGE, VOICE_NOT_YET, WELCOME, decodeCountOption } from "@/lib/messages";
 import { recordQuery } from "@/lib/store";
 import {
   MediaTooLargeError,
@@ -36,16 +36,6 @@ function firstTime(id: string): boolean {
   if (seen.size > 500) seen.delete(seen.values().next().value as string);
   return true;
 }
-
-const TOO_LARGE: Reply = {
-  ur: "تصویر بہت بڑی ہے۔ براہ کرم عام (کم سائز) تصویر بھیجیں۔",
-  en: "The photo is too large. Please send a normal (smaller) photo.",
-};
-
-const VOICE_NOT_YET: Reply = {
-  ur: "آواز کا پیغام ابھی سمجھ نہیں سکتے۔ براہ کرم متاثرہ پتے کی تصویر بھیجیں۔",
-  en: "We can't understand voice notes yet. Please send a photo of the affected leaf.",
-};
 
 async function processMessage(msg: IncomingMessage): Promise<void> {
   const to = msg.from;

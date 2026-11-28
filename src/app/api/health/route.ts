@@ -1,3 +1,4 @@
+import { redisConfigured } from "@/lib/store";
 import { visionInfo } from "@/lib/vision";
 
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ export async function GET(): Promise<Response> {
       whatsappPhoneNumberId: set("WHATSAPP_PHONE_NUMBER_ID"),
       whatsappVerifyToken: set("WHATSAPP_VERIFY_TOKEN"),
       whatsappAppSecret: set("WHATSAPP_APP_SECRET"),
-      mapStorage: set("UPSTASH_REDIS_REST_URL") && set("UPSTASH_REDIS_REST_TOKEN"),
+      redis: redisConfigured(),
     },
   });
 }

@@ -44,6 +44,7 @@ function buildSystemPrompt(): string {
     "- Leaf-curl virus vs jassid: virus = cupped leaves with thickened dark veins and enations underneath; jassid = yellow-to-red leaf edges curling downward.",
     "- Yellow rust = pustules in stripes along veins; brown rust = scattered round orange-brown pustules.",
     "- Farmers' photos may include hands, soil or other leaves; focus on the affected leaf.",
+    "- Only real camera photographs count. Drawings, illustrations, cartoons, diagrams, screenshots of text or computer-generated images are NOT plant photos: set is_plant_photo false and problem 'unclear'.",
   ].join("\n");
 }
 

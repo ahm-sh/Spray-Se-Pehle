@@ -20,13 +20,19 @@ export interface QueryRecord {
 const KEY = "sprayse:queries";
 const MAX_RECORDS = 5000;
 
+/** Upstash Redis REST credentials. Vercel's Upstash integration may name them KV_REST_API_*. */
 function upstash(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   return url && token ? { url: url.replace(/\/$/, ""), token } : null;
 }
 
-async function command(args: (string | number)[]): Promise<unknown> {
+export function redisConfigured(): boolean {
+  return upstash() !== null;
+}
+
+/** Runs one Redis command over Upstash REST. Returns null when Redis isn't configured. */
+export async function command(args: (string | number)[]): Promise<unknown> {
   const cfg = upstash();
   if (!cfg) return null;
   const res = await fetch(cfg.url, {

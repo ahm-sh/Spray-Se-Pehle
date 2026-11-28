@@ -1,6 +1,8 @@
 # Spray Se Pehle (سپرے سے پہلے) · "Before you spray"
 
-**An independent WhatsApp advisor that tells Pakistani cotton and wheat farmers whether they actually need to spray, using the Punjab Agriculture Department's official thresholds and the weather forecast. It sells nothing, so it's the only advisor in the village that can say "don't spray".**
+**An independent advisor that tells Pakistani cotton and wheat farmers whether they actually need to spray, using the Punjab Agriculture Department's official thresholds and the weather forecast. It sells nothing, so it's the only advisor in the village that can say "don't spray".**
+
+**Live app:** https://spray-se-pehle.vercel.app (open on a phone: no install, no sign-up)
 
 Capital Youth Expo 2026 · Hackathon 04-HK · **Track 4: Smart Agriculture & Climate**. Built during the official window (Nov 16–28, 2026).
 
@@ -8,21 +10,27 @@ Capital Youth Expo 2026 · Hackathon 04-HK · **Track 4: Smart Agriculture & Cli
 Most smallholders get pest advice from the pesticide dealer who sells them the spray (often on credit). Only ~14% of Punjab farmers have direct access to extension (World Bank). Cotton farmers report 8–20 sprays a season where 5–6 are enough at official thresholds, and pesticide spend on cotton rose 44% in one year to PKR 13,307 per acre (PACRA, 2025). Counterfeit pesticides are widespread (Competition Commission of Pakistan, 2025).
 
 ## What it does
-1. A farmer sends a **photo** of an affected leaf on WhatsApp.
+1. A farmer opens the **WhatsApp-style web app** on any phone browser and takes a **photo** of an affected leaf (the app shrinks it first for slow networks).
 2. An AI vision model (**Google Gemini or Anthropic Claude**, switchable) identifies the crop and problem (whitefly, jassid, thrips, pink bollworm, cotton leaf curl virus, wheat yellow/brown rust, wheat aphid), or asks for a clearer photo when unsure.
 3. For insects, it asks **one counting question** with tap-to-answer buttons, then compares the answer with the **official economic threshold**:
    - below the threshold: **"Don't spray yet, recheck in 3 days"**
    - at or above it: **spray**, with officially recommended active ingredients
 4. For the **leaf curl virus**, it explains no spray cures a virus and checks the whitefly that spreads it. For **wheat rust** (a fungus), it says to use a fungicide, not an insecticide.
-5. Before spraying, the farmer shares a **location** and gets a weather check (rain or wind would waste the spray).
+5. Before spraying, the farmer shares a **location** (or picks a district) and gets a weather check (rain or wind would waste the spray).
+6. **Share on WhatsApp:** one tap forwards the verdict to the dealer or family through WhatsApp's free share link. No business API is needed.
 
-Replies are in **Urdu** (with English underneath for judges).
+Replies are in **Urdu** (with English underneath, which can be switched off). The app can be added to the home screen like a normal app.
+
+### Channels: today and next
+- **Today:** the web app above. It works on any smartphone browser in Pakistan, needs no install, and has a usage cap so the public link can't drain the AI quota.
+- **Next: WhatsApp.** The WhatsApp Cloud API integration is built (`/api/whatsapp`) and receives farmers' messages. Sending replies requires Meta business verification for our account, which is our first step after funding. Free alternatives were checked: Twilio's free tier and Telegram aren't available to us in Pakistan.
 
 ### Design rule: AI for the eyes, rules for the numbers
 The model only says *what it sees*. Every threshold, chemical and dose comes from [`src/lib/knowledge.ts`](src/lib/knowledge.ts), each entry with its source. Values we could not verify from a Pakistani official source are left empty, and the bot then refers the farmer to the official advisory or helpline instead of guessing.
 
 ## Does it work?
-- **Decision rules:** 38 unit tests (`npm test`) cover every pest × answer, the virus and fungus paths, weather rain/wind cases, and WhatsApp message limits.
+- **Decision rules:** 45 unit tests (`npm test`) cover every pest × answer, the virus and fungus paths, weather rain/wind cases, WhatsApp message limits and the usage cap.
+- **Not fooled by drawings:** the photo step is told to accept only real camera photos; a drawn "rusty leaf" is answered with "send a clearer photo".
 - **Photo accuracy:** `npm run eval -- --provider=both` runs the same labelled photos through Gemini and Claude and writes a side-by-side table to [`evals/results.md`](evals/results.md). We deploy whichever is more accurate. *(Filled in once the test photo set is collected.)*
 
 ### Honest limits
@@ -36,7 +44,7 @@ The model only says *what it sees*. Every threshold, chemical and dose comes fro
 ```
 WhatsApp (Meta Cloud API) ──webhook──▶ /api/whatsapp (Vercel, replies 200 at once, works in background)
                                          │
-Web test page ──▶ /api/diagnose, /api/answer, /api/weather
+Web app (chat UI) ──▶ /api/diagnose (usage-capped), /api/answer, /api/weather
                                          │
                                  src/lib/flow.ts
              ┌──────────────┬────────────┴───────────┬───────────────┐
@@ -51,7 +59,7 @@ npm install
 cp .env.example .env.local      # add GEMINI_API_KEY and/or ANTHROPIC_API_KEY (+ WhatsApp keys)
 npm test                        # decision-rule tests
 npm run try -- leaf.jpg below   # one photo from the command line
-npm run dev                     # http://localhost:3000 (engine test page)
+npm run dev                     # http://localhost:3000 (the web app)
 npm run eval -- --provider=both # accuracy on evals/photos/<expected-answer>/*.jpg, both models
 ```
 WhatsApp setup: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).

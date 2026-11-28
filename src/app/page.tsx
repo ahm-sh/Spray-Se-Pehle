@@ -1,104 +1,378 @@
 "use client";
 
 /**
- * Temporary test page for the engine (the real UI comes later).
- * Upload a leaf photo -> see the reply -> tap a count option -> check weather.
+ * Spray Se Pehle web app: a WhatsApp-style chat that works in any phone browser.
+ * Photo -> diagnosis -> tap an answer -> spray / don't spray -> weather check -> share on WhatsApp.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DISTRICTS } from "@/lib/districts";
+import { WELCOME, type Reply, type ReplyOption } from "@/lib/messages";
 
-interface ReplyOption {
-  id: string;
-  titleUr: string;
-  titleEn: string;
-}
-interface Reply {
-  ur: string;
-  en: string;
+const SITE_URL = "https://spray-se-pehle.vercel.app";
+
+type Kind = "question" | "verdict" | "weather" | "info" | "error";
+
+interface Message {
+  id: number;
+  from: "bot" | "me";
+  ur?: string;
+  en?: string;
+  image?: string;
   options?: ReplyOption[];
+  districtPicker?: boolean;
   requestLocation?: boolean;
+  kind?: Kind;
+  evidence?: string;
+  typing?: boolean;
+  time: string;
 }
 
-export default function TestPage() {
-  const [log, setLog] = useState<{ who: "you" | "bot"; text: string }[]>([]);
-  const [reply, setReply] = useState<Reply | null>(null);
+interface DiagnoseResponse {
+  diagnosis?: { problem: string; confidence: string; visible_evidence: string };
+  verdict?: { action: string } | null;
+  reply?: Reply;
+  error?: string;
+}
+
+const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** Shrink a phone photo before upload: faster on slow networks and under the API size limit. */
+async function toUploadDataUrl(file: File): Promise<string> {
+  const MAX = 1280;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } catch {
+    // Browser couldn't decode it (e.g. HEIC); send the original and let the server decide.
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result));
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(file);
+    });
+  }
+}
+
+function shareUrl(m: Message): string {
+  const text = `${m.ur ?? ""}\n\n— سپرے سے پہلے: ${SITE_URL}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+function kindFromAction(action: string | undefined): Kind {
+  if (action === "ask_count" || action === "virus_check_vector") return "question";
+  if (action === "spray" || action === "dont_spray") return "verdict";
+  return "info";
+}
+
+export default function SpraySePehle() {
+  const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
+  const [english, setEnglish] = useState(true);
+  const [showInfo, setShowInfo] = useState(false);
+  const nextId = useRef(1);
+  const listRef = useRef<HTMLElement>(null);
 
-  const show = (r: Reply) => {
-    setReply(r);
-    setLog((l) => [...l, { who: "bot", text: `${r.ur}\n\n${r.en}` }]);
-  };
-
-  async function onFile(file: File) {
-    setBusy(true);
-    setLog((l) => [...l, { who: "you", text: `📷 ${file.name}` }]);
+  useEffect(() => {
+    setMessages([{ id: nextId.current++, from: "bot", ...WELCOME, kind: "info", time: now() }]);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(String(fr.result));
-        fr.onerror = () => reject(fr.error);
-        fr.readAsDataURL(file);
-      });
+      const saved = localStorage.getItem("sprayse:english");
+      if (saved !== null) setEnglish(saved === "1");
+    } catch {
+      // storage unavailable: keep default
+    }
+  }, []);
+
+  // Keep the newest message in view. Urdu text can grow after fonts load, so scroll again shortly after.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const toBottom = () => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    toBottom();
+    const t = setTimeout(toBottom, 250);
+    return () => clearTimeout(t);
+  }, [messages]);
+
+  function toggleEnglish() {
+    setEnglish((v) => {
+      try {
+        localStorage.setItem("sprayse:english", v ? "0" : "1");
+      } catch {
+        // ignore
+      }
+      return !v;
+    });
+  }
+
+  function push(m: Omit<Message, "id" | "time">): number {
+    const id = nextId.current++;
+    setMessages((list) => [...list, { ...m, id, time: now() }]);
+    return id;
+  }
+
+  function replace(id: number, m: Partial<Message>) {
+    setMessages((list) => list.map((x) => (x.id === id ? { ...x, ...m, typing: false } : x)));
+  }
+
+  /** Once answered, a message's buttons go away (like WhatsApp). */
+  function closeActions(id: number) {
+    setMessages((list) =>
+      list.map((x) => (x.id === id ? { ...x, options: undefined, requestLocation: false, districtPicker: false } : x)),
+    );
+  }
+
+  function botReply(typingId: number, reply: Reply, kind: Kind, evidence?: string) {
+    replace(typingId, { ur: reply.ur, en: reply.en, options: reply.options, requestLocation: reply.requestLocation, kind, evidence });
+  }
+
+  async function onPhoto(file: File | undefined) {
+    if (!file || busy) return;
+    setBusy(true);
+    push({ from: "me", image: URL.createObjectURL(file) });
+    const typingId = push({ from: "bot", typing: true });
+    try {
+      const image = await toUploadDataUrl(file);
       const res = await fetch("/api/diagnose", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: dataUrl }),
+        body: JSON.stringify({ image }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
-      setLog((l) => [...l, { who: "bot", text: `[model] ${JSON.stringify(json.diagnosis)}` }]);
-      show(json.reply);
-    } catch (e) {
-      setLog((l) => [...l, { who: "bot", text: `Error: ${(e as Error).message}` }]);
+      const json = (await res.json()) as DiagnoseResponse;
+      if (!json.reply) throw new Error(json.error || `HTTP ${res.status}`);
+      const d = json.diagnosis;
+      const kind: Kind = !res.ok ? "error" : d?.problem === "healthy" ? "verdict" : kindFromAction(json.verdict?.action);
+      const evidence = d ? `AI saw: ${d.visible_evidence} (confidence: ${d.confidence})` : undefined;
+      botReply(typingId, json.reply, kind, evidence);
+    } catch {
+      replace(typingId, {
+        ur: "معذرت، ابھی جواب نہیں دے سکے۔ انٹرنیٹ چیک کر کے دوبارہ تصویر بھیجیں۔",
+        en: "Sorry, we couldn't answer. Check your internet and send the photo again.",
+        kind: "error",
+      });
     } finally {
       setBusy(false);
     }
   }
 
-  async function onOption(o: ReplyOption) {
-    setLog((l) => [...l, { who: "you", text: o.titleUr }]);
-    const res = await fetch("/api/answer", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ optionId: o.id }),
-    });
-    const json = await res.json();
-    show(json.reply);
+  async function onOption(m: Message, option: ReplyOption) {
+    if (busy) return;
+    setBusy(true);
+    closeActions(m.id);
+    push({ from: "me", ur: option.titleUr, en: option.titleEn });
+    const typingId = push({ from: "bot", typing: true });
+    try {
+      const res = await fetch("/api/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ optionId: option.id }),
+      });
+      const json = (await res.json()) as { reply?: Reply; verdict?: { action: string }; error?: string };
+      if (!json.reply) throw new Error(json.error);
+      botReply(typingId, json.reply, kindFromAction(json.verdict?.action));
+    } catch {
+      replace(typingId, { ur: "معذرت، دوبارہ کوشش کریں۔", en: "Sorry, please try again.", kind: "error" });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function onLocation() {
+  async function checkWeather(lat: number, lon: number, label: { ur: string; en: string }) {
+    push({ from: "me", ur: `📍 ${label.ur}`, en: label.en });
+    const typingId = push({ from: "bot", typing: true });
+    try {
+      const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
+      const json = (await res.json()) as { reply?: Reply; error?: string };
+      if (!json.reply) throw new Error(json.error);
+      botReply(typingId, json.reply, "weather");
+    } catch {
+      replace(typingId, { ur: "موسم کی معلومات نہیں مل سکیں۔ دوبارہ کوشش کریں۔", en: "Couldn't get the weather. Try again.", kind: "error" });
+    }
+  }
+
+  function onShareLocation(m: Message) {
+    if (busy) return;
+    closeActions(m.id);
+    const askDistrict = () =>
+      push({
+        from: "bot",
+        ur: "لوکیشن نہیں مل سکی۔ اپنا ضلع چنیں:",
+        en: "Couldn't get your location. Choose your district:",
+        districtPicker: true,
+        kind: "question",
+      });
+    if (!("geolocation" in navigator)) return askDistrict();
+    setBusy(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const res = await fetch(`/api/weather?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
-        const json = await res.json();
-        if (json.reply) show(json.reply);
+        await checkWeather(pos.coords.latitude, pos.coords.longitude, { ur: "میری لوکیشن", en: "My location" });
+        setBusy(false);
       },
-      // Fallback: Multan
-      async () => {
-        const res = await fetch(`/api/weather?lat=30.1575&lon=71.5249`);
-        const json = await res.json();
-        if (json.reply) show(json.reply);
+      () => {
+        setBusy(false);
+        askDistrict();
       },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60 * 1000 },
     );
   }
 
+  async function onDistrict(m: Message, id: string) {
+    const d = DISTRICTS.find((x) => x.id === id);
+    if (!d || busy) return;
+    setBusy(true);
+    closeActions(m.id);
+    await checkWeather(d.lat, d.lon, { ur: d.nameUr, en: d.nameEn });
+    setBusy(false);
+  }
+
   return (
-    <main style={{ maxWidth: 520, margin: "0 auto", padding: 16 }}>
-      <h1>Spray Se Pehle · engine test</h1>
-      <input type="file" accept="image/*" disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-      {busy && <p>Reading the photo…</p>}
-      <div>
-        {log.map((m, i) => (
-          <pre key={i} style={{ whiteSpace: "pre-wrap", background: m.who === "bot" ? "#eef7ee" : "#eef", padding: 8, direction: "auto" as never }}>
-            {m.text}
-          </pre>
-        ))}
-      </div>
-      {reply?.options?.map((o) => (
-        <button key={o.id} onClick={() => onOption(o)} style={{ marginRight: 8 }}>
-          {o.titleUr} / {o.titleEn}
+    <div className="app">
+      <header className="header">
+        <div className="avatar" aria-hidden>
+          🌱
+        </div>
+        <div className="title">
+          <div className="ur">سپرے سے پہلے</div>
+          <div className="sub">Spray Se Pehle · independent advice · we sell no pesticide</div>
+        </div>
+        <button onClick={toggleEnglish} aria-pressed={english} aria-label="Show English translations">
+          EN
         </button>
-      ))}
-      {reply?.requestLocation && <button onClick={onLocation}>📍 Check weather</button>}
-    </main>
+        <button onClick={() => setShowInfo(true)} aria-label="About this app">
+          ⓘ
+        </button>
+      </header>
+
+      <main className="messages" aria-live="polite" ref={listRef}>
+        <div className="day">آج · Today</div>
+        <div className="system">
+          <div className="ur">🔒 ہم نہ فون نمبر محفوظ کرتے ہیں نہ تصویریں۔ مشورہ محکمہ زراعت پنجاب کی سرکاری حدوں پر مبنی ہے۔</div>
+          {english && <div>We store no phone numbers or photos. Advice follows official Punjab thresholds.</div>}
+        </div>
+
+        {messages.map((m) => (
+          <div key={m.id} className={`row ${m.from}`}>
+            <div className="bubble">
+              {m.typing ? (
+                <div className="typing" aria-label="Checking">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ) : (
+                <>
+                  {m.image && <img src={m.image} alt="Your leaf photo" />}
+                  {m.ur && <div className="ur">{m.ur}</div>}
+                  {m.en && english && <div className="en">{m.en}</div>}
+                  {m.evidence && english && <div className="evidence">{m.evidence}</div>}
+                </>
+              )}
+              <span className="time">{m.time}</span>
+            </div>
+
+            {m.options && m.options.length > 0 && (
+              <div className="actions">
+                {m.options.map((o) => (
+                  <button key={o.id} className="action" disabled={busy} onClick={() => onOption(m, o)}>
+                    {o.titleUr}
+                    {english && <small>{o.titleEn}</small>}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {m.requestLocation && (
+              <div className="actions">
+                <button className="action" disabled={busy} onClick={() => onShareLocation(m)}>
+                  📍 موسم چیک کریں
+                  {english && <small>Check the weather here</small>}
+                </button>
+              </div>
+            )}
+
+            {m.districtPicker && (
+              <div className="actions grid">
+                {DISTRICTS.map((d) => (
+                  <button key={d.id} className="action" disabled={busy} onClick={() => onDistrict(m, d.id)}>
+                    {d.nameUr}
+                    {english && <small>{d.nameEn}</small>}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {m.from === "bot" && !m.typing && (m.kind === "verdict" || m.kind === "weather") && (
+              <div className="actions">
+                <a className="action share" href={shareUrl(m)} target="_blank" rel="noreferrer" style={{ textAlign: "center", textDecoration: "none" }}>
+                  واٹس ایپ پر بھیجیں · Share on WhatsApp
+                </a>
+              </div>
+            )}
+          </div>
+        ))}
+      </main>
+
+      <footer className="composer">
+        <label className="primary" aria-disabled={busy}>
+          <input
+            className="visually-hidden"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={busy}
+            onChange={(e) => {
+              onPhoto(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          📷 <span className="ur">تصویر کھینچیں</span>
+        </label>
+        <label className="secondary" aria-disabled={busy}>
+          <input
+            className="visually-hidden"
+            type="file"
+            accept="image/*"
+            disabled={busy}
+            onChange={(e) => {
+              onPhoto(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          🖼️ <span className="ur">گیلری</span>
+        </label>
+      </footer>
+
+      {showInfo && (
+        <div className="sheet-backdrop" onClick={() => setShowInfo(false)}>
+          <div className="sheet" role="dialog" aria-label="About Spray Se Pehle" onClick={(e) => e.stopPropagation()}>
+            <h2>Spray Se Pehle · سپرے سے پہلے</h2>
+            <p className="ur">
+              کپاس یا گندم کے متاثرہ پتے کی تصویر بھیجیں۔ ہم بتائیں گے کہ سپرے کی ضرورت ہے یا نہیں۔ ہم کوئی زہر نہیں بیچتے۔
+            </p>
+            <p>
+              An independent second opinion before you spend money on pesticide. Most farmers get spray advice from the
+              dealer who sells the spray; this app is the only advisor that can say &ldquo;don&rsquo;t spray&rdquo;.
+            </p>
+            <h3>How it decides</h3>
+            <ul>
+              <li>AI (Google Gemini) only identifies what&rsquo;s in the photo.</li>
+              <li>The spray decision uses the Punjab Agriculture Department&rsquo;s official economic thresholds.</li>
+              <li>The weather check uses the free Open-Meteo forecast (rain and wind).</li>
+              <li>If unsure, it asks for a clearer photo or gives the helpline 0800-15000 / 0800-29000.</li>
+            </ul>
+            <h3>Coming next: WhatsApp</h3>
+            <p>
+              Our WhatsApp integration (Meta Cloud API) is built and receives farmers&rsquo; messages. Sending replies
+              needs Meta business verification, which is our first step after funding.
+            </p>
+            <button onClick={() => setShowInfo(false)}>ٹھیک ہے · OK</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
