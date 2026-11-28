@@ -9,7 +9,7 @@
 The independent pest advisor that can say *“don’t spray”*.<br/>
 Snap a cotton or wheat leaf, get an answer in Urdu, decided by Punjab’s official thresholds.
 
-[Live app](https://spray-se-pehle.vercel.app) &nbsp;·&nbsp; [Outbreak map](https://spray-se-pehle.vercel.app/map) &nbsp;·&nbsp; [Video]([VIDEO-LINK]) &nbsp;·&nbsp; [Pitch deck]([DECK-LINK])
+[Live app](https://spray-se-pehle.vercel.app) &nbsp;·&nbsp; [Outbreak map](https://spray-se-pehle.vercel.app/map) &nbsp;·&nbsp; [Pitch video](https://drive.google.com/drive/folders/19_4dUgQfdKSQsZ-cHUuCLmJYIDYyi81e?usp=sharing)
 
 <br/>
 
