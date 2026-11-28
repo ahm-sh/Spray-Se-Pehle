@@ -68,7 +68,8 @@ export const VISION_PROVIDERS = ["claude", "gemini"] as const;
 export type VisionProvider = (typeof VISION_PROVIDERS)[number];
 
 export const CLAUDE_MODEL = "claude-opus-5-5";
-export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+// Measured on Nov 28: 3.6-flash answered while 3.8/3.7/3.5 were overloaded. Override with GEMINI_MODEL.
+export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
 
 export function isVisionProvider(value: string | undefined): value is VisionProvider {
   return (VISION_PROVIDERS as readonly string[]).includes(String(value));
@@ -88,8 +89,24 @@ export function modelFor(provider: VisionProvider, env: Env = process.env): stri
   return provider === "claude" ? CLAUDE_MODEL : env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 }
 
-export function visionInfo(provider: VisionProvider = activeProvider()): { provider: VisionProvider; model: string } {
-  return { provider, model: modelFor(provider) };
+/** Tried in order when the main Gemini model is overloaded (503) or rate-limited (429). */
+export const DEFAULT_GEMINI_FALLBACKS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.7-flash"];
+
+export function geminiModelChain(env: Env = process.env): string[] {
+  const fallbacks = env.GEMINI_FALLBACK_MODELS?.trim()
+    ? env.GEMINI_FALLBACK_MODELS.split(",").map((m) => m.trim()).filter(Boolean)
+    : DEFAULT_GEMINI_FALLBACKS;
+  return [...new Set([modelFor("gemini", env), ...fallbacks])];
+}
+
+export function visionInfo(provider: VisionProvider = activeProvider()): {
+  provider: VisionProvider;
+  model: string;
+  fallbacks?: string[];
+} {
+  return provider === "gemini"
+    ? { provider, model: modelFor(provider), fallbacks: geminiModelChain().slice(1) }
+    : { provider, model: modelFor(provider) };
 }
 
 export async function diagnoseImage(
@@ -99,7 +116,7 @@ export async function diagnoseImage(
 ): Promise<Diagnosis> {
   if (provider === "gemini") {
     const { diagnoseWithGemini } = await import("./vision-gemini");
-    return diagnoseWithGemini(imageBase64, mediaType, modelFor("gemini"));
+    return diagnoseWithGemini(imageBase64, mediaType, geminiModelChain());
   }
   const { diagnoseWithClaude } = await import("./vision-claude");
   return diagnoseWithClaude(imageBase64, mediaType);

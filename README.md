@@ -59,7 +59,7 @@ WhatsApp setup: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
 ## External APIs and libraries (disclosure)
 | What | Used for |
 |---|---|
-| **Gemini API** (Google, default model `gemini-3.8-flash`) via `@google/genai` | Reading leaf photos (JSON-schema output); free tier |
+| **Gemini API** (Google, default model `gemini-3.6-flash`, with automatic fallback to other Gemini models when busy) via `@google/genai` | Reading leaf photos (JSON-schema output); free tier |
 | **Claude API** (Anthropic, model `claude-opus-5-5`) via `@anthropic-ai/sdk` | Reading leaf photos (structured output); alternative provider |
 | **WhatsApp Cloud API** (Meta, free test number) | Receiving photos, sending replies and buttons |
 | **Open-Meteo Forecast API** (free, no key) | Rain and wind check before spraying |
