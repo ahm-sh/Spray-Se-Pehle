@@ -59,8 +59,9 @@ export interface Problem {
   visualSigns: string;
 }
 
+/** Values checked against the live page on 28 Nov 2026 (cotton and wheat tables). */
 const PUNJAB_ETL =
-  "Agriculture Department Punjab, Pest Warning & Quality Control of Pesticides: Economic Threshold Levels (agripunjab.gov.pk/pw_economic)";
+  "Agriculture Department Punjab, Pest Warning & Quality Control of Pesticides: Economic Threshold Levels (agripunjab.gov.pk/pw_economic), checked 28 Nov 2026";
 
 export const PROBLEMS: Record<ProblemId, Problem> = {
   cotton_whitefly: {
@@ -213,9 +214,15 @@ export const PROBLEMS: Record<ProblemId, Problem> = {
     kind: "insect",
     nameEn: "Wheat aphid",
     nameUr: "سست تیلا",
-    // Pakistani official threshold not yet verified. Fill from the AgriPunjab ETL page.
-    threshold: null,
-    thresholdStatus: "missing",
+    threshold: {
+      value: 25,
+      unitEn: "aphids per tiller",
+      unitUr: "تیلے فی شاخ (ٹلر)",
+      questionEn: "Check shoots (tillers) in different parts of the field. How many aphids per tiller, on average?",
+      questionUr: "کھیت کے مختلف حصوں میں گندم کی شاخیں (ٹلر) دیکھیں۔ ایک شاخ پر اوسطاً کتنے سست تیلے ہیں؟",
+      source: PUNJAB_ETL,
+    },
+    thresholdStatus: "official",
     chemicalClass: "insecticide",
     chemicals: [],
     visualSigns:

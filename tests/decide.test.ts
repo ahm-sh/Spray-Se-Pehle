@@ -7,14 +7,15 @@ const insectsWithThreshold = PROBLEM_IDS.filter(
 );
 
 describe("decide: official thresholds", () => {
-  it("covers the four cotton insects with official Punjab ETLs", () => {
+  it("matches the official Punjab ETL table (checked 28 Nov 2026)", () => {
     expect(insectsWithThreshold.sort()).toEqual(
-      ["cotton_jassid", "cotton_pink_bollworm", "cotton_thrips", "cotton_whitefly"].sort(),
+      ["cotton_jassid", "cotton_pink_bollworm", "cotton_thrips", "cotton_whitefly", "wheat_aphid"].sort(),
     );
-    expect(PROBLEMS.cotton_whitefly.threshold?.value).toBe(5);
-    expect(PROBLEMS.cotton_jassid.threshold?.value).toBe(1);
-    expect(PROBLEMS.cotton_thrips.threshold?.value).toBe(8);
-    expect(PROBLEMS.cotton_pink_bollworm.threshold?.value).toBe(5);
+    expect(PROBLEMS.cotton_whitefly.threshold?.value).toBe(5); // 5 adult or nymph or both per leaf
+    expect(PROBLEMS.cotton_jassid.threshold?.value).toBe(1); // 1 adult or nymph per leaf
+    expect(PROBLEMS.cotton_thrips.threshold?.value).toBe(8); // 8-10 per leaf, lower bound
+    expect(PROBLEMS.cotton_pink_bollworm.threshold?.value).toBe(5); // 5 larvae / 100 bolls
+    expect(PROBLEMS.wheat_aphid.threshold?.value).toBe(25); // 25 / tiller
   });
 
   for (const id of insectsWithThreshold) {
@@ -46,8 +47,8 @@ describe("decide: official thresholds", () => {
     expect(v.chemicals.map((c) => c.activeIngredient)).toContain("Pyriproxyfen");
   });
 
-  it("jassid/thrips/pink bollworm spray is flagged unverified (no invented chemicals)", () => {
-    for (const id of ["cotton_jassid", "cotton_thrips", "cotton_pink_bollworm"] as const) {
+  it("jassid/thrips/pink bollworm/wheat aphid spray is flagged unverified (no invented chemicals)", () => {
+    for (const id of ["cotton_jassid", "cotton_thrips", "cotton_pink_bollworm", "wheat_aphid"] as const) {
       const v = decide(id, "at_or_above");
       expect(v.chemicals).toEqual([]);
       expect(v.chemicalsUnverified).toBe(true);
@@ -72,8 +73,9 @@ describe("decide: virus, fungus, missing data", () => {
     }
   });
 
-  it("wheat aphid has no verified threshold yet -> consult, ignoring any count", () => {
-    expect(decide("wheat_aphid", null).action).toBe("consult");
-    expect(decide("wheat_aphid", "at_or_above").action).toBe("consult");
+  it("wheat aphid uses the official 25 per tiller threshold", () => {
+    expect(decide("wheat_aphid", null).action).toBe("ask_count");
+    expect(decide("wheat_aphid", "below").action).toBe("dont_spray");
+    expect(decide("wheat_aphid", "at_or_above").action).toBe("spray");
   });
 });

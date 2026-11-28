@@ -35,8 +35,8 @@ The model only says *what it sees*. Every threshold, chemical and dose comes fro
 
 ### Honest limits
 - The photo step can be wrong. Low-confidence photos get "send a clearer photo" instead of a guess.
-- Official chemical recommendations are verified for whitefly and wheat rust only. Jassid, thrips and pink bollworm get "use a registered insecticide per the current advisory".
-- The wheat aphid threshold isn't verified yet, so the bot refers those farmers to the helpline.
+- All thresholds were checked against the Punjab Agriculture Department's live threshold table (28 Nov 2026). Official chemical recommendations are verified for whitefly and wheat rust only; jassid, thrips, pink bollworm and wheat aphid get "use a registered insecticide per the current advisory".
+- Other pests on the official table (mealybug, mites, spotted/American bollworm, armyworm, dusky cotton bug) aren't covered yet; they get "not on our list, call the helpline" instead of a guess.
 - Weather rules (no rain in 12 h, wind ≤ 15 km/h) are general good spraying practice, not official values.
 - Voice notes aren't understood yet: Punjabi and Saraiki speech recognition is unreliable, so input is photo + buttons.
 
