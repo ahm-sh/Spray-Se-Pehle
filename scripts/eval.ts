@@ -143,7 +143,7 @@ async function evaluate(provider: VisionProvider, jobs: { file: string; expected
   const md = [
     `# Photo diagnosis accuracy: ${provider}`,
     ``,
-    `Model: \`${model}\` · photos: ${total} · run: ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
+    `Model: \`${model}\` first; when it is busy or out of free quota, the next Gemini model in the fallback chain answers · photos: ${total} · run: ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
     ``,
     `| Metric | Result |`,
     `|---|---|`,
@@ -199,7 +199,7 @@ async function main() {
     `|---|---|---|---|---|---|`,
     ...summaries.map(
       (s) =>
-        `| ${s.provider} (\`${s.model}\`) | **${s.correct}/${s.total} (${pct(s.correct, s.total)})** | ${pct(s.correct, s.answered)} | ${s.total - s.answered} | ${s.wrong} | ${s.avgSec.toFixed(1)} s |`,
+        `| ${s.provider} (\`${s.model}\` + fallbacks) | **${s.correct}/${s.total} (${pct(s.correct, s.total)})** | ${pct(s.correct, s.answered)} | ${s.total - s.answered} | ${s.wrong} | ${s.avgSec.toFixed(1)} s |`,
     ),
     ``,
   ].join("\n");

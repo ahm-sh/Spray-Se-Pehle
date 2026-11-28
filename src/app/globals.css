@@ -219,6 +219,97 @@ body {
   }
 }
 
+/* Verdict strip at the top of an answer */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -2px -5px 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  white-space: normal;
+}
+.banner .ur {
+  font-family: var(--font-urdu), serif;
+  font-size: 16px;
+  line-height: 2;
+}
+.banner .banner-en {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+.banner.ok {
+  background: #d9fdd3;
+  color: #0b5e3c;
+}
+.banner.warn {
+  background: #fff1cc;
+  color: #6b4200;
+}
+.banner.bad {
+  background: #fde2dc;
+  color: #8f2a10;
+}
+.banner.info {
+  background: #e3effa;
+  color: #1c4a73;
+}
+
+/* "How it works" strip on the opening screen */
+.intro {
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: min(100%, 420px);
+  margin: 2px 0 6px;
+}
+.intro-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: var(--wa-shadow);
+  padding: 8px 4px 6px;
+  text-align: center;
+}
+.intro-icon {
+  font-size: 22px;
+}
+.intro-step .ur {
+  font-family: var(--font-urdu), serif;
+  font-size: 14px;
+  line-height: 2;
+}
+.intro-step small {
+  font-size: 11.5px;
+  color: var(--wa-muted);
+}
+
+.typing-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.typing-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.typing-label .ur {
+  font-family: var(--font-urdu), serif;
+  font-size: 14px;
+  line-height: 2;
+  color: var(--wa-muted);
+}
+.typing-label small {
+  font-size: 11.5px;
+  color: var(--wa-muted);
+}
+
 /* WhatsApp-style reply buttons under a bot message */
 .actions {
   display: flex;
@@ -243,7 +334,12 @@ body {
   font-family: var(--font-urdu), system-ui, sans-serif;
   line-height: 1.9;
 }
+/* Urdu button labels like "5 سے کم" must read right-to-left, or the number lands on the wrong side */
+.action {
+  direction: rtl;
+}
 .action small {
+  direction: ltr;
   display: block;
   font-family: system-ui, sans-serif;
   font-size: 11.5px;

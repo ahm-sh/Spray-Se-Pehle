@@ -113,7 +113,7 @@ function compose(status: BottleStatus, lines: { ur: string; en: string }[], labe
     const reg = registrationLine(label);
     if (reg) all.push(reg);
   }
-  if (status !== "unreadable") all.push(FOOTER);
+  if (status !== "unreadable") all.push(FOOTER); // exactly once per reply
   return {
     status,
     matched,
@@ -165,7 +165,6 @@ export function checkBottle(label: LabelReading, problemId: ProblemId | null, sp
           ur: `⛔ ابھی کوئی زہر نہ خریدیں۔ ${p.nameUr} نقصان کی سرکاری حد سے کم ہے، اس لیے یہ بوتل (${what.ur}) ابھی پیسے کا ضیاع ہے۔ چند دن بعد دوبارہ گنیں۔`,
           en: `⛔ Don't buy anything yet. ${p.nameEn} is below the official threshold, so this product (${what.en}) would be wasted money right now. Count again in a few days.`,
         },
-        FOOTER,
       ],
       null,
     );

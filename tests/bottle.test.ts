@@ -79,6 +79,17 @@ describe("bottle check", () => {
     expect(checkBottle(label(), "cotton_whitefly", false).status).toBe("not_needed");
   });
 
+  it("states the label-only disclaimer exactly once in every reply", () => {
+    const cases = [
+      checkBottle(label(), "cotton_whitefly", false),
+      checkBottle(label(), "cotton_whitefly"),
+      checkBottle(label({ active_ingredients: ["Imidacloprid"] }), "wheat_yellow_rust"),
+      checkBottle(label(), "cotton_leaf_curl_virus"),
+      checkBottle(label(), null),
+    ];
+    for (const c of cases) expect(c.reply.en.split("only a lab can test").length - 1).toBe(1);
+  });
+
   it("no diagnosis yet -> describe and ask for a leaf photo", () => {
     const r = checkBottle(label(), null);
     expect(r.status).toBe("no_target");

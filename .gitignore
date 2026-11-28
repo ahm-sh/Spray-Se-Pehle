@@ -10,3 +10,4 @@ next-env.d.ts
 # Eval photos can be large and may show people's farms; keep them out of the public repo
 evals/photos/
 evals/*.json
+public/__demo/

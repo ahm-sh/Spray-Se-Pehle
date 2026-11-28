@@ -23,12 +23,67 @@ interface Message {
   requestLocation?: boolean;
   kind?: Kind;
   evidence?: string;
+  /** Coloured verdict strip at the top of a bot answer. */
+  banner?: Banner;
   typing?: boolean;
+  /** Shown under the typing dots. */
+  typingLabel?: { ur: string; en: string };
   /** For verdicts: which problem and what we decided, so a bottle can be checked against it. */
   problemId?: string;
   action?: string;
   time: string;
 }
+
+interface Banner {
+  tone: "ok" | "warn" | "bad" | "info";
+  icon: string;
+  ur: string;
+  en: string;
+}
+
+const BANNERS = {
+  dontSpray: { tone: "ok", icon: "✅", ur: "ابھی سپرے نہ کریں", en: "Don’t spray yet" },
+  spray: { tone: "warn", icon: "⚠️", ur: "سپرے کی ضرورت ہے", en: "Spray needed" },
+  healthy: { tone: "ok", icon: "🌿", ur: "فصل صحت مند", en: "Crop looks healthy" },
+  virus: { tone: "bad", icon: "🦠", ur: "وائرس: سپرے سے علاج نہیں", en: "Virus: no spray cures it" },
+  question: { tone: "info", icon: "🔢", ur: "ایک سوال", en: "One quick question" },
+  rightProduct: { tone: "ok", icon: "✅", ur: "صحیح دوا", en: "Right product" },
+  wrongProduct: { tone: "bad", icon: "❌", ur: "غلط دوا", en: "Wrong product" },
+  dontBuy: { tone: "bad", icon: "⛔", ur: "ابھی کچھ نہ خریدیں", en: "Don’t buy anything yet" },
+  checkFirst: { tone: "warn", icon: "🟡", ur: "خریدنے سے پہلے تصدیق کریں", en: "Check before buying" },
+  goodWeather: { tone: "ok", icon: "☀️", ur: "سپرے کے لیے موسم ٹھیک", en: "Good weather to spray" },
+  badWeather: { tone: "warn", icon: "🌧️", ur: "ابھی سپرے نہ کریں", en: "Wait: weather not right" },
+} satisfies Record<string, Banner>;
+
+function bannerForVerdict(action: string | undefined, problem?: string): Banner | undefined {
+  if (problem === "healthy") return BANNERS.healthy;
+  if (action === "dont_spray") return BANNERS.dontSpray;
+  if (action === "spray") return BANNERS.spray;
+  if (action === "virus_check_vector") return BANNERS.virus;
+  if (action === "ask_count") return BANNERS.question;
+  return undefined;
+}
+
+function bannerForBottle(status: string | undefined): Banner | undefined {
+  switch (status) {
+    case "match":
+      return BANNERS.rightProduct;
+    case "wrong_class":
+    case "virus_no_cure":
+      return BANNERS.wrongProduct;
+    case "not_needed":
+      return BANNERS.dontBuy;
+    case "not_on_list":
+    case "class_ok_unverified":
+    case "virus_vector_chemical":
+      return BANNERS.checkFirst;
+    default:
+      return undefined;
+  }
+}
+
+const READING_PHOTO = { ur: "تصویر دیکھ رہے ہیں…", en: "Reading the photo…" };
+const READING_LABEL = { ur: "لیبل پڑھ رہے ہیں…", en: "Reading the label…" };
 
 interface VerdictInfo {
   action: string;
@@ -134,7 +189,14 @@ export default function SpraySePehle() {
     );
   }
 
-  function botReply(typingId: number, reply: Reply, kind: Kind, evidence?: string, verdict?: VerdictInfo | null) {
+  function botReply(
+    typingId: number,
+    reply: Reply,
+    kind: Kind,
+    evidence?: string,
+    verdict?: VerdictInfo | null,
+    banner?: Banner,
+  ) {
     replace(typingId, {
       ur: reply.ur,
       en: reply.en,
@@ -144,6 +206,7 @@ export default function SpraySePehle() {
       evidence,
       problemId: verdict?.problemId,
       action: verdict?.action,
+      banner: banner ?? (kind === "error" ? undefined : bannerForVerdict(verdict?.action)),
     });
   }
 
@@ -151,7 +214,7 @@ export default function SpraySePehle() {
     if (!file || busy) return;
     setBusy(true);
     push({ from: "me", image: URL.createObjectURL(file) });
-    const typingId = push({ from: "bot", typing: true });
+    const typingId = push({ from: "bot", typing: true, typingLabel: READING_PHOTO });
     try {
       const image = await toUploadDataUrl(file);
       const res = await fetch("/api/diagnose", {
@@ -164,7 +227,7 @@ export default function SpraySePehle() {
       const d = json.diagnosis;
       const kind: Kind = !res.ok ? "error" : d?.problem === "healthy" ? "verdict" : kindFromAction(json.verdict?.action);
       const evidence = d ? `AI saw: ${d.visible_evidence} (confidence: ${d.confidence})` : undefined;
-      botReply(typingId, json.reply, kind, evidence, json.verdict);
+      botReply(typingId, json.reply, kind, evidence, json.verdict, res.ok ? bannerForVerdict(json.verdict?.action, d?.problem) : undefined);
     } catch {
       replace(typingId, {
         ur: "معذرت، ابھی جواب نہیں دے سکے۔ انٹرنیٹ چیک کر کے دوبارہ تصویر بھیجیں۔",
@@ -202,7 +265,7 @@ export default function SpraySePehle() {
     if (!file || busy) return;
     setBusy(true);
     push({ from: "me", image: URL.createObjectURL(file), en: "🧴 Dealer's bottle" });
-    const typingId = push({ from: "bot", typing: true });
+    const typingId = push({ from: "bot", typing: true, typingLabel: READING_LABEL });
     try {
       const image = await toUploadDataUrl(file);
       const res = await fetch("/api/bottle", {
@@ -213,11 +276,12 @@ export default function SpraySePehle() {
       const json = (await res.json()) as {
         reply?: Reply;
         label?: { notes: string; confidence: string };
+        check?: { status: string };
         error?: string;
       };
       if (!json.reply) throw new Error(json.error || `HTTP ${res.status}`);
       const evidence = json.label ? `Label read: ${json.label.notes} (confidence: ${json.label.confidence})` : undefined;
-      botReply(typingId, json.reply, res.ok ? "bottle" : "error", evidence);
+      botReply(typingId, json.reply, res.ok ? "bottle" : "error", evidence, null, res.ok ? bannerForBottle(json.check?.status) : undefined);
     } catch {
       replace(typingId, {
         ur: "معذرت، لیبل نہیں پڑھ سکے۔ دوبارہ تصویر بھیجیں۔",
@@ -234,9 +298,9 @@ export default function SpraySePehle() {
     const typingId = push({ from: "bot", typing: true });
     try {
       const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
-      const json = (await res.json()) as { reply?: Reply; error?: string };
+      const json = (await res.json()) as { reply?: Reply; window?: { ok: boolean }; error?: string };
       if (!json.reply) throw new Error(json.error);
-      botReply(typingId, json.reply, "weather");
+      botReply(typingId, json.reply, "weather", undefined, null, json.window?.ok ? BANNERS.goodWeather : BANNERS.badWeather);
     } catch {
       replace(typingId, { ur: "موسم کی معلومات نہیں مل سکیں۔ دوبارہ کوشش کریں۔", en: "Couldn't get the weather. Try again.", kind: "error" });
     }
@@ -305,17 +369,50 @@ export default function SpraySePehle() {
           {english && <div>We store no phone numbers or photos. Advice follows official Punjab thresholds.</div>}
         </div>
 
+        <div className="intro" aria-label="How it works">
+          <div className="intro-step">
+            <span className="intro-icon">📷</span>
+            <span className="ur">پتے کی تصویر</span>
+            {english && <small>Photo of the leaf</small>}
+          </div>
+          <div className="intro-step">
+            <span className="intro-icon">🔢</span>
+            <span className="ur">ایک سوال</span>
+            {english && <small>One quick count</small>}
+          </div>
+          <div className="intro-step">
+            <span className="intro-icon">✅</span>
+            <span className="ur">سپرے یا نہیں</span>
+            {english && <small>Spray or not</small>}
+          </div>
+        </div>
+
         {messages.map((m) => (
           <div key={m.id} className={`row ${m.from}`}>
             <div className="bubble">
               {m.typing ? (
-                <div className="typing" aria-label="Checking">
-                  <span />
-                  <span />
-                  <span />
+                <div className="typing-wrap">
+                  <div className="typing" aria-label="Checking">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                  {m.typingLabel && (
+                    <div className="typing-label">
+                      <span className="ur">{m.typingLabel.ur}</span>
+                      {english && <small>{m.typingLabel.en}</small>}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
+                  {m.banner && (
+                    <div className={`banner ${m.banner.tone}`}>
+                      <span aria-hidden>{m.banner.icon}</span>
+                      <span className="ur">{m.banner.ur}</span>
+                      {english && <span className="banner-en">{m.banner.en}</span>}
+                    </div>
+                  )}
                   {m.image && <img src={m.image} alt="Your leaf photo" />}
                   {m.ur && <div className="ur">{m.ur}</div>}
                   {m.en && english && <div className="en">{m.en}</div>}
