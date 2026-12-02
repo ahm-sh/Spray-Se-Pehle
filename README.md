@@ -6,10 +6,12 @@
 
 **سپرے سے پہلے · Before you spray**
 
+🥈 **2nd place · Capital Youth Expo 2026 Hackathon** · out of 86 teams · Team OMNIX
+
 The independent pest advisor that can say *“don’t spray”*.<br/>
 Snap a cotton or wheat leaf, get an answer in Urdu, decided by Punjab’s official thresholds.
 
-[Live app](https://spray-se-pehle.vercel.app) &nbsp;·&nbsp; [Outbreak map](https://spray-se-pehle.vercel.app/map) &nbsp;·&nbsp; [Pitch video](https://drive.google.com/drive/folders/19_4dUgQfdKSQsZ-cHUuCLmJYIDYyi81e?usp=sharing)
+[Live app](https://spray-se-pehle.vercel.app) &nbsp;·&nbsp; [Outbreak map](https://spray-se-pehle.vercel.app/map) &nbsp;·&nbsp; [Pitch video](https://drive.google.com/drive/folders/19_4dUgQfdKSQsZ-cHUuCLmJYIDYyi81e?usp=sharing) &nbsp;·&nbsp; [Pitch deck](docs/pitch-deck.pdf)
 
 <br/>
 
@@ -27,12 +29,33 @@ Snap a cotton or wheat leaf, get an answer in Urdu, decided by Punjab’s offici
 
 ---
 
+## 🏆 Hackathon result
+
+| | |
+|---|---|
+| **Result** | 🥈 **2nd place** out of 86 teams (top 10 finalists pitched live) |
+| **Event** | Capital Youth Expo 2026 Hackathon (04-HK) |
+| **Track** | Track 4: Smart Agriculture & Climate |
+| **Team** | **OMNIX**: Abdul Hannan (team lead) · Areeba Syed · Muhammad Dawood Ali Khan · Syeda Rida e Zainab |
+| **Timeline** | Built Nov 2026 · submitted Nov 28 · top-10 final pitch Dec 2, 2026 |
+| **Submitted** | Live app, this repo, a 2-minute pitch video and the pitch deck |
+
+**The pitch in one line:** a pesticide dealer advising a farmer is like a stockbroker paid per trade. In finance that’s called *churning*. Spray Se Pehle is the farmer’s **fiduciary**: it sells nothing, so it can say *“don’t spray.”*
+
+| Pitch number | Figure | Source |
+|---|---|---|
+| Cotton Pakistan had to import, FY2025-26 | **~$3 billion** | The Friday Times; The Express Tribune (2026) |
+| 2025-26 cotton crop | **5.6 m bales** vs a 10.2 m target, a **40-year low** | Dawn (PCGA); Profit (2026) |
+| Cotton pesticide spend in Punjab | **≈ PKR 46 bn a season** | PKR 13,307/acre (PACRA) × ~3.5 m acres (Business Recorder); our arithmetic |
+| Value of cutting one unnecessary spray | **PKR 2–6 bn a season** across Punjab cotton | PKR 13,307 ÷ 8–20 sprays × ~3.5 m acres; our arithmetic |
+
 ## The problem: the person who diagnoses is the person who sells
 
-Ghulam Rasool farms 8 acres of cotton and wheat in Vehari. When insects appear, he asks the pesticide dealer, who earns from the sale and often gives him the inputs on credit. He sprays on the dealer’s word, by the calendar, whatever the insect count or the weather.
+Javed farms 8 acres of cotton and wheat in Vehari. When insects appear, he asks the pesticide dealer, who earns from the sale and often gives him the inputs on credit. He sprays on the dealer’s word, by the calendar, whatever the insect count or the weather.
 
 | | | |
 |---|---|---|
+| **~$3 billion** | spent importing cotton in FY2025-26, as the crop hit a 40-year low | The Friday Times; Dawn |
 | **~14%** | of Punjab farmers have direct access to agricultural extension | World Bank |
 | **“Sales targets”** | farmers rely on advice from pesticide dealers *“motivated by sales targets”* | Competition Commission of Pakistan, 2025 |
 | **PKR 13,307/acre** | spent on cotton pesticide, **up 44% in one year** | PACRA, 2025 |
@@ -99,6 +122,8 @@ The model only says **what it sees**. Every threshold, product and dose comes fr
 - **Scales beyond Pakistan:** 5 in 6 farms worldwide are under 2 hectares. Crops, thresholds and language are data, not code.
 
 ## Under the hood
+
+<img src="docs/tech-stack.png" width="760" alt="Tech stack: Next.js and React frontend, Next.js API routes and a rules engine on the backend, Google Gemini vision AI with Claude as backup, Open-Meteo and Upstash Redis; flow: photo, Gemini sees, official rules decide, Urdu answer" />
 
 ```mermaid
 flowchart LR
@@ -181,9 +206,10 @@ WhatsApp setup (Meta Cloud API): [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md
 
 <div align="center">
 
-Built for **Capital Youth Expo 2026** · Hackathon 04-HK · Track 4: Smart Agriculture & Climate, during the official window (Nov 16–28, 2026).
+🥈 **2nd place, Capital Youth Expo 2026 Hackathon** · 04-HK · Track 4: Smart Agriculture & Climate<br/>
+Built during the official window (Nov 16–28, 2026) · final pitch Dec 2, 2026
 
-**Team**
+**Team OMNIX**
 
 Abdul Hannan (team lead) · Areeba Syed · Muhammad Dawood Ali Khan · Syeda Rida e Zainab
 
