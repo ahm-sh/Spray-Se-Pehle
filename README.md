@@ -201,7 +201,16 @@ WhatsApp setup (Meta Cloud API): [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md
 - **Wheat rust fungicides:** Agriculture Department Punjab advisory (Feb 2023).
 - **Helplines** 0800-15000 / 0800-29000: agripunjab.gov.pk.
 - Problem statistics: World Bank, Competition Commission of Pakistan, PACRA, Phytopathology (2025), SDPI and BMC Public Health studies.
-
+- Evaluation test images (sourced by Muhammad Dawood Ali Khan):
+- Wheat (yellow rust, brown rust, healthy): "Wheat disease images (small dataset)",
+  Long, Hartley, Morris & Brown, John Innes Centre, CC BY 4.0:
+  https://zenodo.org/records/7573133
+- Cotton (jassid, mealybug, healthy): COT-AD dataset on Kaggle:
+  https://www.kaggle.com/datasets/aamaanakbar/cot-ad1
+- Cotton mealybug: Roboflow Universe:
+  https://universe.roboflow.com/myworkspace-bg7vm/cotton-mealy-bug
+- Cotton jassid (152 images): Roboflow Universe:
+  https://universe.roboflow.com/hc147/cotton-jassid
 ---
 
 <div align="center">
