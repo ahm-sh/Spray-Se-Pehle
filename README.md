@@ -36,7 +36,7 @@ Snap a cotton or wheat leaf, get an answer in Urdu, decided by Punjab’s offici
 | **Result** | 🥈 **2nd place** out of 86 teams (top 10 finalists pitched live) |
 | **Event** | Capital Youth Expo 2026 Hackathon (04-HK) |
 | **Track** | Track 4: Smart Agriculture & Climate |
-| **Team** | **OMNIX**: Abdul Hannan (team lead) · Areeba Syed · Muhammad Dawood Ali Khan · Syeda Rida e Zainab |
+| **Team** | **OMNIX**: Abdul Hannan (team lead) · Muhammad Dawood Ali Khan |
 | **Timeline** | Built Nov 2026 · submitted Nov 28 · top-10 final pitch Dec 2, 2026 |
 | **Submitted** | Live app, this repo, a 2-minute pitch video and the pitch deck |
 
@@ -220,7 +220,7 @@ Built during the official window (Nov 16–28, 2026) · final pitch Dec 2, 2026
 
 **Team OMNIX**
 
-Abdul Hannan (team lead) · Areeba Syed · Muhammad Dawood Ali Khan · Syeda Rida e Zainab
+Abdul Hannan (team lead) · Muhammad Dawood Ali Khan
 
 *Decision support, not a substitute for the Agriculture Department. We sell no pesticide and store no phone numbers or photos.*
 
