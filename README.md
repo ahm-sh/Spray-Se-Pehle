@@ -6,7 +6,7 @@
 
 **سپرے سے پہلے · Before you spray**
 
-🥈 **2nd place · Capital Youth Expo 2026 Hackathon** · out of 86 teams · Team OMNIX
+**2nd place · Capital Youth Expo 2026 Hackathon** · out of 86 teams · Team OMNIX
 
 The independent pest advisor that can say *“don’t spray”*.<br/>
 Snap a cotton or wheat leaf, get an answer in Urdu, decided by Punjab’s official thresholds.
@@ -29,11 +29,11 @@ Snap a cotton or wheat leaf, get an answer in Urdu, decided by Punjab’s offici
 
 ---
 
-## 🏆 Hackathon result
+## Hackathon result
 
 | | |
 |---|---|
-| **Result** | 🥈 **2nd place** out of 86 teams (top 10 finalists pitched live) |
+| **Result** | **2nd place** out of 86 teams (top 10 finalists pitched live) |
 | **Event** | Capital Youth Expo 2026 Hackathon (04-HK) |
 | **Track** | Track 4: Smart Agriculture & Climate |
 | **Team** | **OMNIX**: Abdul Hannan (team lead) · Muhammad Dawood Ali Khan |
@@ -71,13 +71,13 @@ Diagnosing the pest isn’t the hard part. **The conflict of interest is.**
 <tr>
 <td width="50%">
 
-1. 📷 **Photo** of the affected leaf, in any phone browser. No install, no sign-up.
-2. 🔍 **AI names the pest or disease**, or says *“send a clearer photo”*. It never guesses.
-3. 🔢 **One count** with tap buttons: *“How many whiteflies under one leaf?”*
-4. ⚖️ **The official threshold decides.** Below it: **don’t spray**, plus the official non-chemical options (sticky traps, pheromone traps, Trichogramma cards). Above it: the **official products and per-acre doses**.
-5. 🌦️ **Weather check** before spraying (rain washes spray off; wind makes it drift).
-6. 🧴 **Check the dealer’s bottle**: photograph the label; *“wrong product: rust is a fungus, this is an insecticide”*.
-7. 💬 **Share on WhatsApp** in one tap, to the dealer or the family.
+1. **Photo** of the affected leaf, in any phone browser. No install, no sign-up.
+2. **AI names the pest or disease**, or says *“send a clearer photo”*. It never guesses.
+3. **One count** with tap buttons: *“How many whiteflies under one leaf?”*
+4. **The official threshold decides.** Below it: **don’t spray**, plus the official non-chemical options (sticky traps, pheromone traps, Trichogramma cards). Above it: the **official products and per-acre doses**.
+5. **Weather check** before spraying (rain washes spray off; wind makes it drift).
+6. **Check the dealer’s bottle**: photograph the label; *“wrong product: rust is a fungus, this is an insecticide”*.
+7. **Share on WhatsApp** in one tap, to the dealer or the family.
 
 </td>
 <td width="50%" align="center">
@@ -127,7 +127,7 @@ The model only says **what it sees**. Every threshold, product and dose comes fr
 
 ```mermaid
 flowchart LR
-    F["👨‍🌾 Farmer's phone<br/>(web app, Urdu)"] -->|leaf or bottle photo| API["Next.js API<br/>on Vercel"]
+    F["Farmer's phone<br/>(web app, Urdu)"] -->|leaf or bottle photo| API["Next.js API<br/>on Vercel"]
     API --> V["vision.ts<br/>Gemini (free tier, fallback chain)<br/>or Claude"]
     V -->|"what it sees only"| D["decide.ts<br/>official thresholds"]
     K[("knowledge.ts<br/>Punjab ETLs, products, doses,<br/>each with its source")] --> D
@@ -215,7 +215,7 @@ WhatsApp setup (Meta Cloud API): [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md
 
 <div align="center">
 
-🥈 **2nd place, Capital Youth Expo 2026 Hackathon** · 04-HK · Track 4: Smart Agriculture & Climate<br/>
+**2nd place, Capital Youth Expo 2026 Hackathon** · 04-HK · Track 4: Smart Agriculture & Climate<br/>
 Built during the official window (Nov 16–28, 2026) · final pitch Dec 2, 2026
 
 **Team OMNIX**
